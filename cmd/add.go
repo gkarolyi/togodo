@@ -94,7 +94,7 @@ func AddMultiple(repo todotxtlib.TodoRepository, text string, autoDate bool) (Ad
 	}, nil
 }
 
-var priorityRe = regexp.MustCompile(`^\(([A-Z])\) `)
+var priorityRe = regexp.MustCompile(`^\(([A-Za-z])\) `)
 var dateRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 
 // getTodayDate returns today's date, or mocked date from TODO_TEST_TIME env var
@@ -117,8 +117,10 @@ func addCreationDate(text string) string {
 	var priorityPrefix string
 
 	if priorityRe.MatchString(text) {
+		matches := priorityRe.FindStringSubmatch(text)
+		priorityLetter := strings.ToUpper(matches[1]) // Normalize to uppercase
+		priorityPrefix = "(" + priorityLetter + ") "
 		match := priorityRe.FindString(text)
-		priorityPrefix = match
 		remaining = text[len(match):]
 	}
 
