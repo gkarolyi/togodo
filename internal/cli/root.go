@@ -52,11 +52,22 @@ func NewRootCmd(repo todotxtlib.TodoRepository) *cobra.Command {
 	rootCmd.PersistentFlags().BoolP("date-on-add", "t", false, "Automatically add creation date when adding tasks")
 	rootCmd.PersistentFlags().BoolP("preserve-line-numbers", "n", false, "Preserve line numbers when deleting tasks")
 
-	// Set up persistent pre-run to handle --file flag globally
-	rootCmd.PersistentPreRun = func(cmd *cobra.Command, args []string) {
+	// Set up persistent pre-run to handle --file flag globally and validate config
+	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
 		if file, _ := cmd.Flags().GetString("file"); file != "" {
 			config.SetTodoTxtPath(file)
 		}
+
+		// Validate priority_on_add config
+		if err := config.ValidatePriorityOnAdd(); err != nil {
+			// Print error without "Error:" prefix and suppress usage
+			fmt.Fprintln(cmd.OutOrStdout(), err.Error())
+			cmd.SilenceErrors = true
+			cmd.SilenceUsage = true
+			return err
+		}
+
+		return nil
 	}
 
 	// Add subcommands from internal/cli

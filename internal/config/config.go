@@ -29,6 +29,10 @@ func InitConfig() error {
 
 	// Set default values
 	viper.SetDefault("todo_txt_path", "todo.txt")
+	viper.SetDefault("priority_on_add", "")
+
+	// Bind environment variables
+	viper.BindEnv("priority_on_add", "TODOTXT_PRIORITY_ON_ADD")
 
 	// Read config file
 	if err := viper.ReadInConfig(); err != nil {
@@ -59,4 +63,20 @@ func GetTodoTxtPath() string {
 // SetTodoTxtPath sets the todo.txt file path in the configuration
 func SetTodoTxtPath(path string) {
 	viper.Set("todo_txt_path", path)
+}
+
+// ValidatePriorityOnAdd validates the priority_on_add config value
+// Returns an error if the value is set but invalid (must be A-Z or empty)
+func ValidatePriorityOnAdd() error {
+	priority := viper.GetString("priority_on_add")
+	if priority == "" {
+		return nil
+	}
+
+	// Must be exactly one character and A-Z
+	if len(priority) != 1 || priority[0] < 'A' || priority[0] > 'Z' {
+		return fmt.Errorf(`TODOTXT_PRIORITY_ON_ADD should be a capital letter from A to Z (it is now "%s").`, priority)
+	}
+
+	return nil
 }

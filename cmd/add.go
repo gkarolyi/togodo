@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/spf13/viper"
 )
 
 // AddResult contains the result of an Add operation
@@ -31,6 +32,9 @@ func Add(repo todotxtlib.TodoRepository, args []string, autoDate bool) (AddResul
 
 	// Join args into single task
 	text := strings.Join(args, " ")
+
+	// Add priority if config is set and not already present
+	text = addPriorityIfConfigured(text)
 
 	// Add creation date if enabled and not already present
 	if autoDate {
@@ -67,8 +71,10 @@ func AddMultiple(repo todotxtlib.TodoRepository, text string, autoDate bool) (Ad
 			continue
 		}
 
+		// Add priority if config is set and not already present
+		taskText := addPriorityIfConfigured(line)
+
 		// Add creation date if enabled and not already present
-		taskText := line
 		if autoDate {
 			taskText = addCreationDate(taskText)
 		}
@@ -139,4 +145,21 @@ func addCreationDate(text string) string {
 	}
 	// Insert date at beginning: YYYY-MM-DD text
 	return today + " " + text
+}
+
+// addPriorityIfConfigured adds priority from config if set and not already present
+func addPriorityIfConfigured(text string) string {
+	// Get priority from config
+	priority := viper.GetString("priority_on_add")
+	if priority == "" {
+		return text
+	}
+
+	// Check if priority already present at beginning
+	if priorityRe.MatchString(text) {
+		return text
+	}
+
+	// Prepend priority
+	return "(" + priority + ") " + text
 }

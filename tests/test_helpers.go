@@ -221,6 +221,18 @@ func (env *TestEnvironment) ClearTestDate() {
 	os.Unsetenv("TODO_TEST_TIME")
 }
 
+// SetPriorityOnAdd sets the TODOTXT_PRIORITY_ON_ADD environment variable
+func (env *TestEnvironment) SetPriorityOnAdd(priority string) {
+	env.t.Helper()
+	os.Setenv("TODOTXT_PRIORITY_ON_ADD", priority)
+}
+
+// ClearPriorityOnAdd removes the TODOTXT_PRIORITY_ON_ADD environment variable
+func (env *TestEnvironment) ClearPriorityOnAdd() {
+	env.t.Helper()
+	os.Unsetenv("TODOTXT_PRIORITY_ON_ADD")
+}
+
 // WriteTodoFile writes content to the todo.txt buffer
 func (env *TestEnvironment) WriteTodoFile(content string) {
 	env.t.Helper()

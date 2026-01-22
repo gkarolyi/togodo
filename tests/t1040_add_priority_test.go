@@ -8,16 +8,13 @@ import (
 // Ported from: t1040-add-priority.sh "config file priority"
 func TestConfigFilePriority(t *testing.T) {
 	env := SetupTestEnv(t)
+	defer env.ClearPriorityOnAdd()
 
 	// Note: Upstream sets: export TODOTXT_PRIORITY_ON_ADD=A in todo.cfg
 	// This feature auto-adds priority (A) to every new task
-	// If togodo doesn't support TODOTXT_PRIORITY_ON_ADD, this test will fail
-	// TODO: Implement TODOTXT_PRIORITY_ON_ADD config variable support
 
 	t.Run("set TODOTXT_PRIORITY_ON_ADD=A", func(t *testing.T) {
-		// TODO: Implement setting TODOTXT_PRIORITY_ON_ADD
-		// This may need environment variable or config file support
-		t.Skip("TODO: Implement TODOTXT_PRIORITY_ON_ADD config variable")
+		env.SetPriorityOnAdd("A")
 	})
 
 	t.Run("add task with priority auto-added", func(t *testing.T) {
@@ -49,10 +46,10 @@ func TestConfigFilePriority(t *testing.T) {
 // Ported from: t1040-add-priority.sh "config file wrong priority"
 func TestConfigFileWrongPriority(t *testing.T) {
 	env := SetupTestEnv(t)
+	defer env.ClearPriorityOnAdd()
 
 	t.Run("set TODOTXT_PRIORITY_ON_ADD to invalid value", func(t *testing.T) {
-		// TODO: Set TODOTXT_PRIORITY_ON_ADD=1 (invalid - must be A-Z)
-		t.Skip("TODO: Implement TODOTXT_PRIORITY_ON_ADD config variable")
+		env.SetPriorityOnAdd("1")
 	})
 
 	t.Run("add task should fail with error", func(t *testing.T) {
