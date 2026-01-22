@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +16,12 @@ import (
 	"github.com/gkarolyi/togodo/todotxtlib"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
+)
+
+// Shared test files for sequential tests that need persistent state
+var (
+	sharedTestFiles = make(map[string]string)
+	sharedFileMutex sync.Mutex
 )
 
 // TestEnvironment holds the test setup for integration tests
@@ -31,6 +39,8 @@ type TestEnvironment struct {
 }
 
 // SetupTestEnv creates a new test environment with buffer-based repository
+// For test files that need sequential state (like t1010_add_date_test.go),
+// it automatically uses persistent file-based storage.
 func SetupTestEnv(t *testing.T) *TestEnvironment {
 	t.Helper()
 
@@ -38,6 +48,64 @@ func SetupTestEnv(t *testing.T) *TestEnvironment {
 	// This prevents config changes from one test affecting others
 	viper.Set("auto_add_creation_date", false)
 
+	// Detect which test file is calling us
+	_, file, _, _ := runtime.Caller(1)
+	testFileName := filepath.Base(file)
+
+	// Test files that need persistent state across Test functions
+	sequentialTestFiles := map[string]bool{
+		"t1010_add_date_test.go": true,
+	}
+
+	// If this is a sequential test file, use file-based storage
+	if sequentialTestFiles[testFileName] {
+		sharedFileMutex.Lock()
+		sharedFile, exists := sharedTestFiles[testFileName]
+		if !exists {
+			// Create a persistent temporary directory for this test file
+			// This temp directory will persist across all Test functions in the file
+			tempDir, err := os.MkdirTemp("", "togodo-sequential-test-*")
+			if err != nil {
+				sharedFileMutex.Unlock()
+				t.Fatalf("Failed to create temp dir: %v", err)
+			}
+			sharedFile = filepath.Join(tempDir, "todo.txt")
+			// Create empty file
+			if err := os.WriteFile(sharedFile, []byte(""), 0644); err != nil {
+				sharedFileMutex.Unlock()
+				t.Fatalf("Failed to create todo.txt: %v", err)
+			}
+			sharedTestFiles[testFileName] = sharedFile
+		}
+		sharedFileMutex.Unlock()
+
+		// Create output buffer to capture command output
+		output := &bytes.Buffer{}
+
+		// Create file-based reader and writer
+		reader := todotxtlib.NewFileReader(sharedFile)
+		writer := todotxtlib.NewFileWriter(sharedFile)
+
+		// Create repository
+		repo, err := todotxtlib.NewFileRepository(reader, writer)
+		if err != nil {
+			t.Fatalf("Failed to create repository: %v", err)
+		}
+
+		env := &TestEnvironment{
+			output:   output,
+			repo:     repo,
+			t:        t,
+			todoFile: sharedFile,
+		}
+
+		// Create root command with injected dependencies
+		env.rootCmd = cli.NewRootCmd(repo)
+
+		return env
+	}
+
+	// For non-sequential tests, use buffer-based storage (original behavior)
 	// Create buffer for todo.txt content
 	buffer := &bytes.Buffer{}
 
@@ -77,6 +145,17 @@ func (env *TestEnvironment) RunCommand(args ...string) (string, int) {
 
 	// Clear output buffer
 	env.output.Reset()
+
+	// For file-based tests, reload the repository from disk
+	if env.todoFile != "" {
+		reader := todotxtlib.NewFileReader(env.todoFile)
+		writer := todotxtlib.NewFileWriter(env.todoFile)
+		repo, err := todotxtlib.NewFileRepository(reader, writer)
+		if err != nil {
+			env.t.Fatalf("Failed to reload repository: %v", err)
+		}
+		env.repo = repo
+	}
 
 	// Reset command state
 	env.rootCmd = cli.NewRootCmd(env.repo)
