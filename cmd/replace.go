@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
@@ -23,6 +24,26 @@ func Replace(repo todotxtlib.TodoRepository, index int, newText string) (Replace
 
 	// Create new todo with replaced text
 	newTodo := todotxtlib.NewTodo(newText)
+
+	// Preserve priority from old todo if new text doesn't have one
+	if newTodo.Priority == "" && oldTodo.Priority != "" {
+		newTodo.SetPriority(oldTodo.Priority)
+	}
+
+	// Preserve creation date from old todo if new text doesn't have one
+	if newTodo.CreationDate == "" && oldTodo.CreationDate != "" {
+		newTodo.CreationDate = oldTodo.CreationDate
+		// Reconstruct text with preserved creation date
+		// Format depends on whether there's a priority
+		if newTodo.Priority != "" {
+			// (priority) date text
+			newTodo.Text = "(" + newTodo.Priority + ") " + oldTodo.CreationDate + " " + stripPriorityAndDate(newText)
+		} else {
+			// date text
+			newTodo.Text = oldTodo.CreationDate + " " + stripPriorityAndDate(newText)
+		}
+	}
+
 	// Preserve the line number from the old todo
 	newTodo.LineNumber = oldTodo.LineNumber
 
@@ -42,4 +63,26 @@ func Replace(repo todotxtlib.TodoRepository, index int, newText string) (Replace
 		NewTodo:    updated,
 		LineNumber: index + 1, // Convert to 1-based
 	}, nil
+}
+
+// stripPriorityAndDate removes priority and date from the beginning of text
+func stripPriorityAndDate(text string) string {
+	// This is a simplified version - the NewTodo parsing already handles this
+	// We just need to get the text without priority and date
+	todo := todotxtlib.NewTodo(text)
+	result := text
+
+	// Remove priority if present
+	if todo.Priority != "" {
+		result = strings.TrimPrefix(result, "("+todo.Priority+") ")
+		result = strings.TrimSpace(result)
+	}
+
+	// Remove creation date if present
+	if todo.CreationDate != "" {
+		result = strings.TrimPrefix(result, todo.CreationDate)
+		result = strings.TrimSpace(result)
+	}
+
+	return result
 }

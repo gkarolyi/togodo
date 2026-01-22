@@ -25,13 +25,21 @@ togodo replace 1 "new task text"
 			// Parse line number (1-based)
 			lineNum, err := strconv.Atoi(args[0])
 			if err != nil {
-				return fmt.Errorf("invalid line number: %s", args[0])
+				// Show simple usage message and suppress Cobra's usage
+				fmt.Fprintln(command.OutOrStdout(), "usage: togodo replace NR \"UPDATED ITEM\"")
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
 			}
 
 			// Find the array index for this line number
 			index := repo.FindIndexByLineNumber(lineNum)
 			if index == -1 {
-				return fmt.Errorf("TODO: No task %d.", lineNum)
+				// Show simple error message and suppress Cobra's usage
+				fmt.Fprintf(command.OutOrStdout(), "TODO: No task %d.\n", lineNum)
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
 			}
 
 			// Get new text (join remaining args)
