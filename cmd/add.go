@@ -43,8 +43,7 @@ func Add(repo todotxtlib.TodoRepository, args []string, autoDate bool) (AddResul
 		return AddResult{}, fmt.Errorf("failed to add todo: %w", err)
 	}
 
-	// Sort and save
-	repo.Sort(nil)
+	// Save (don't sort - file order should match addition order)
 	if err := repo.Save(); err != nil {
 		return AddResult{}, fmt.Errorf("failed to save: %w", err)
 	}
@@ -84,8 +83,7 @@ func AddMultiple(repo todotxtlib.TodoRepository, text string, autoDate bool) (Ad
 		lineNumbers = append(lineNumbers, todo.LineNumber)
 	}
 
-	// Sort and save after adding all tasks
-	repo.Sort(nil)
+	// Save after adding all tasks (don't sort - file order should match addition order)
 	if err := repo.Save(); err != nil {
 		return AddMultilineResult{}, fmt.Errorf("failed to save: %w", err)
 	}
