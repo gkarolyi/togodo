@@ -11,7 +11,7 @@ import (
 
 // NewDelCmd creates a Cobra command for deleting todos
 func NewDelCmd(repo todotxtlib.TodoRepository) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "del ITEM#...",
 		Short: "Delete todo item(s)",
 		Long: `Deletes one or more todo items from the list.
@@ -39,6 +39,11 @@ togodo del 1 3 5
 			return handleDelTasks(command, repo, args)
 		},
 	}
+
+	// Add force flag (skip confirmation prompt)
+	cmd.Flags().BoolP("force", "f", false, "Skip confirmation prompt")
+
+	return cmd
 }
 
 func handleDelTasks(command *cobra.Command, repo todotxtlib.TodoRepository, args []string) error {
