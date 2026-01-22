@@ -1,15 +1,15 @@
 (A) add fish completions
-(A) tidy should remove blank lines and duplicates
-(B) only sort items on List, otherwise leave in place
-add rename project and context +refactor
-add sorting to todotxtlib +refactor
-graceful shutdown of tui @idea
-gracefully handle missing todo.txt file
 save priority with shorthand so todo can be restored? @idea
-set sort object on repository and sort on each operation
 x (A) 2026-01-21 write tests for commands as well
+x (A) 2026-01-22 tidy should remove blank lines and duplicates
+x (B) 2026-01-22 only sort items on List, otherwise leave in place
 x 2026-01-21 add user config
 x 2026-01-21 new test task
 x 2026-01-21 New test task from CLI
 x 2026-01-21 test task
 x 2026-01-21 Test task via business layer
+x 2026-01-22 add rename project and context +refactor
+x 2026-01-22 add sorting to todotxtlib +refactor
+x 2026-01-22 graceful shutdown of tui @idea
+x 2026-01-22 gracefully handle missing todo.txt file
+x 2026-01-22 set sort object on repository and sort on each operation
