@@ -26,8 +26,9 @@ togodo add Buy milk and eggs
 		Args:    cobra.MinimumNArgs(1),
 		Aliases: []string{"a"},
 		RunE: func(command *cobra.Command, args []string) error {
-			// Check if auto-dating is enabled
-			autoDate := viper.GetBool("auto_add_creation_date")
+			// Check if auto-dating is enabled via -t flag or config
+			dateFlag, _ := command.Root().Flags().GetBool("date-on-add")
+			autoDate := dateFlag || viper.GetBool("auto_add_creation_date")
 
 			// Join args to check for newlines
 			text := strings.Join(args, " ")
