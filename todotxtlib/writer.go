@@ -23,7 +23,7 @@ type fileWriter struct {
 	path string
 }
 
-// Write writes the given todos to the file
+// Write writes the given todos to the file, preserving line numbers by writing blank lines for deleted todos
 func (w *fileWriter) Write(todos []Todo) error {
 	file, err := os.OpenFile(w.path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
 	if err != nil {
@@ -31,9 +31,39 @@ func (w *fileWriter) Write(todos []Todo) error {
 	}
 	defer file.Close()
 
+	// Find the maximum line number to know how many lines to write
+	maxLineNum := 0
 	for _, todo := range todos {
-		if _, err := file.WriteString(todo.Text + "\n"); err != nil {
-			return err
+		if todo.LineNumber > maxLineNum {
+			maxLineNum = todo.LineNumber
+		}
+	}
+
+	// Create a map of line number -> todo for quick lookup
+	todoMap := make(map[int]Todo)
+	for _, todo := range todos {
+		todoMap[todo.LineNumber] = todo
+	}
+
+	// Write todos in line number order, with blank lines for gaps/deleted todos
+	for lineNum := 1; lineNum <= maxLineNum; lineNum++ {
+		if todo, exists := todoMap[lineNum]; exists {
+			if todo.Text == "" {
+				// Deleted todo - write blank line
+				if _, err := file.WriteString("\n"); err != nil {
+					return err
+				}
+			} else {
+				// Active todo - write text
+				if _, err := file.WriteString(todo.Text + "\n"); err != nil {
+					return err
+				}
+			}
+		} else {
+			// Gap in line numbers - write blank line
+			if _, err := file.WriteString("\n"); err != nil {
+				return err
+			}
 		}
 	}
 

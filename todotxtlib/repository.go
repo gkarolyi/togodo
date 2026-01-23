@@ -25,9 +25,10 @@ type TodoRepository interface {
 
 // FileRepository handles storing and manipulating Todos in a file.
 type FileRepository struct {
-	todos  []Todo
-	reader Reader
-	writer Writer
+	todos      []Todo
+	reader     Reader
+	writer     Writer
+	maxLineNum int // Track the maximum line number to preserve gaps when writing
 }
 
 // NewFileRepository creates a new repository with custom reader and writer
@@ -37,10 +38,19 @@ func NewFileRepository(reader Reader, writer Writer) (TodoRepository, error) {
 		return nil, err
 	}
 
+	// Calculate max line number
+	maxLineNum := 0
+	for _, todo := range todos {
+		if todo.LineNumber > maxLineNum {
+			maxLineNum = todo.LineNumber
+		}
+	}
+
 	return &FileRepository{
-		todos:  todos,
-		reader: reader,
-		writer: writer,
+		todos:      todos,
+		reader:     reader,
+		writer:     writer,
+		maxLineNum: maxLineNum,
 	}, nil
 }
 
@@ -61,15 +71,16 @@ func (r *FileRepository) Get(index int) (Todo, error) {
 	return r.todos[index], nil
 }
 
-// Remove removes a todo from the repository
+// Remove removes a todo from the repository by marking it as deleted (empty text)
 func (r *FileRepository) Remove(index int) (Todo, error) {
 	if index < 0 || index >= len(r.todos) {
 		return Todo{}, fmt.Errorf("index out of bounds")
 	}
 	todo := r.todos[index]
-	r.todos = append(r.todos[:index], r.todos[index+1:]...)
 
-	// Do NOT renumber - line numbers should be preserved
+	// Mark as deleted by setting text to empty
+	// This preserves the line number structure
+	r.todos[index].Text = ""
 
 	return todo, nil
 }
@@ -108,9 +119,16 @@ func (r *FileRepository) SetPriority(index int, priority string) (Todo, error) {
 	return r.todos[index], nil
 }
 
-// Filter returns todos that match all the specified criteria
+// Filter returns non-deleted todos that match all the specified criteria
 func (r FileRepository) Filter(filter Filter) ([]Todo, error) {
-	return filter.Apply(r.todos), nil
+	// Filter out deleted todos first
+	active := make([]Todo, 0, len(r.todos))
+	for _, todo := range r.todos {
+		if todo.Text != "" {
+			active = append(active, todo)
+		}
+	}
+	return filter.Apply(active), nil
 }
 
 // Sort sorts the todos in the repository according to the specified criteria
@@ -123,9 +141,15 @@ func (r *FileRepository) Sort(sort *Sort) {
 	sort.Apply(r.todos)
 }
 
-// ListAll returns all todos
+// ListAll returns all non-deleted todos
 func (r FileRepository) ListAll() ([]Todo, error) {
-	return r.todos, nil
+	result := make([]Todo, 0, len(r.todos))
+	for _, todo := range r.todos {
+		if todo.Text != "" {
+			result = append(result, todo)
+		}
+	}
+	return result, nil
 }
 
 // FindIndexByLineNumber finds the array index of a todo with the given line number
@@ -139,10 +163,13 @@ func (r FileRepository) FindIndexByLineNumber(lineNumber int) int {
 	return -1
 }
 
-// ListProjects returns all unique projects sorted alphabetically
+// ListProjects returns all unique projects from non-deleted todos sorted alphabetically
 func (r FileRepository) ListProjects() ([]string, error) {
 	projectMap := make(map[string]struct{})
 	for _, todo := range r.todos {
+		if todo.Text == "" {
+			continue
+		}
 		for _, project := range todo.Projects {
 			projectMap[project] = struct{}{}
 		}
@@ -157,10 +184,13 @@ func (r FileRepository) ListProjects() ([]string, error) {
 	return projects, nil
 }
 
-// ListContexts returns all unique contexts sorted alphabetically
+// ListContexts returns all unique contexts from non-deleted todos sorted alphabetically
 func (r FileRepository) ListContexts() ([]string, error) {
 	contextMap := make(map[string]struct{})
 	for _, todo := range r.todos {
+		if todo.Text == "" {
+			continue
+		}
 		for _, context := range todo.Contexts {
 			contextMap[context] = struct{}{}
 		}

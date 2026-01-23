@@ -65,15 +65,15 @@ func readFromReader(r io.Reader) ([]Todo, error) {
 	lines := strings.Split(string(content), "\n")
 	todos := make([]Todo, 0, len(lines))
 
-	lineNumber := 1
-	for _, line := range lines {
+	for lineNumber, line := range lines {
+		// Skip blank lines but preserve line numbers
 		if line == "" {
 			continue
 		}
 		todo := NewTodo(line)
-		todo.LineNumber = lineNumber
+		// Line numbers start at 1, array indices start at 0
+		todo.LineNumber = lineNumber + 1
 		todos = append(todos, todo)
-		lineNumber++
 	}
 
 	return todos, nil
