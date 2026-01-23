@@ -38,6 +38,12 @@ func Move(sourceRepo, destRepo todotxtlib.TodoRepository, lineNumber int) (MoveR
 		return MoveResult{}, fmt.Errorf("failed to remove from source: %w", err)
 	}
 
+	// Compact source repository - this is a type assertion hack
+	// to access the Compact method which is not in the interface
+	if compactor, ok := sourceRepo.(interface{ Compact() }); ok {
+		compactor.Compact()
+	}
+
 	// Save both
 	if err := sourceRepo.Save(); err != nil {
 		return MoveResult{}, fmt.Errorf("failed to save source: %w", err)

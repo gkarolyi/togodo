@@ -237,6 +237,24 @@ func (r *FileRepository) ArchiveDoneTodos(renumber bool) ([]Todo, error) {
 	return archived, nil
 }
 
+// Compact removes deleted (empty) todos and renumbers remaining todos
+func (r *FileRepository) Compact() {
+	// Filter out deleted todos
+	active := make([]Todo, 0, len(r.todos))
+	for _, todo := range r.todos {
+		if todo.Text != "" {
+			active = append(active, todo)
+		}
+	}
+
+	// Renumber
+	for i := range active {
+		active[i].LineNumber = i + 1
+	}
+
+	r.todos = active
+}
+
 // Save saves the todos using the configured writer
 func (r *FileRepository) Save() error {
 	return r.writer.Write(r.todos)
