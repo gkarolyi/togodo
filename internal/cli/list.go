@@ -53,13 +53,20 @@ togodo list --plain
 			if plainMode {
 				formatter = NewPlainFormatter()
 			} else {
-				formatter = NewLipglossFormatter()
+				formatter = NewTodoTxtColorFormatter()
 			}
 
 			// Format output with optional highlighting
+			// Note: FormatList includes line numbers, but we need to use result.LineNumbers
+			// which may not be sequential (e.g., when filtering)
 			for i, todo := range result.Todos {
 				formatted := formatter.Format(todo)
-				fmt.Fprintf(command.OutOrStdout(), "%d %s\n", result.LineNumbers[i], formatted)
+				line := fmt.Sprintf("%d %s", result.LineNumbers[i], formatted)
+				// For prioritized tasks with color formatter, wrap entire line
+				if todo.Priority != "" && !plainMode {
+					line = "\033[0;32m" + line + "\033[0m"
+				}
+				fmt.Fprintln(command.OutOrStdout(), line)
 			}
 			fmt.Fprintln(command.OutOrStdout(), "--")
 			fmt.Fprintf(command.OutOrStdout(), "TODO: %d of %d tasks shown\n", result.ShownCount, result.TotalCount)

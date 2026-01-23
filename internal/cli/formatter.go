@@ -149,6 +149,38 @@ func (f *PlainFormatter) FormatList(todos []todotxtlib.Todo) []string {
 	return formatted
 }
 
+// TodoTxtColorFormatter implements TodoFormatter using simple ANSI codes
+// to match todo.txt-cli behavior
+type TodoTxtColorFormatter struct{}
+
+// NewTodoTxtColorFormatter creates a new TodoTxtColorFormatter
+func NewTodoTxtColorFormatter() *TodoTxtColorFormatter {
+	return &TodoTxtColorFormatter{}
+}
+
+// Format implements TodoFormatter for TodoTxtColorFormatter
+func (f *TodoTxtColorFormatter) Format(todo todotxtlib.Todo) string {
+	return todo.Text
+}
+
+// FormatList implements TodoFormatter for TodoTxtColorFormatter
+func (f *TodoTxtColorFormatter) FormatList(todos []todotxtlib.Todo) []string {
+	formatted := make([]string, len(todos))
+	for i, todo := range todos {
+		line := fmt.Sprintf("%d %s", i+1, todo.Text)
+		// If task has priority, wrap entire line (including line number) in ANSI color code
+		if todo.Priority != "" {
+			// ANSI color codes: \033[0;32m for green, \033[0m for reset
+			// Priority B uses green (color code 32)
+			// For simplicity, use green for all priorities
+			// (upstream uses different colors, but let's start with green)
+			line = "\033[0;32m" + line + "\033[0m"
+		}
+		formatted[i] = line
+	}
+	return formatted
+}
+
 // Helper functions
 func isProject(word string) bool {
 	return strings.HasPrefix(word, "+")

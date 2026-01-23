@@ -37,7 +37,7 @@ func SetPriority(repo todotxtlib.TodoRepository, indices []int, priority string)
 
 		// Check if trying to set same priority
 		if oldPriority != "" && oldPriority == priority {
-			return PriResult{}, fmt.Errorf("TODO: %d already prioritized (%s).", index+1, priority)
+			return PriResult{}, fmt.Errorf("TODO: %d already prioritized (%s).", oldTodo.LineNumber, priority)
 		}
 
 		todo, err := repo.SetPriority(index, priority)
