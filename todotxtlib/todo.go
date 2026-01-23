@@ -1,8 +1,10 @@
 package todotxtlib
 
 import (
+	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -79,7 +81,18 @@ func (t *Todo) ToggleDone() {
 	} else {
 		// Marking as done: add "x " prefix and completion date
 		t.Done = true
-		completionDate := time.Now().Format("2006-01-02")
+		// Check for test time from environment variable
+		var completionDate string
+		if testTime := os.Getenv("TODO_TEST_TIME"); testTime != "" {
+			// Parse Unix timestamp from environment
+			if timestamp, err := strconv.ParseInt(testTime, 10, 64); err == nil {
+				completionDate = time.Unix(timestamp, 0).Format("2006-01-02")
+			} else {
+				completionDate = time.Now().Format("2006-01-02")
+			}
+		} else {
+			completionDate = time.Now().Format("2006-01-02")
+		}
 		t.CompletionDate = completionDate
 
 		// Format: x (priority) completion_date creation_date text

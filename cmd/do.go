@@ -8,12 +8,13 @@ import (
 
 // DoResult contains the result of a Do operation
 type DoResult struct {
-	ToggledTodos []todotxtlib.Todo
+	MarkedTodos   []todotxtlib.Todo
+	ArchivedTodos []todotxtlib.Todo
 }
 
-// Do toggles the done status of todos at the given indices (0-based)
-func Do(repo todotxtlib.TodoRepository, indices []int) (DoResult, error) {
-	// STEP 1: Validate all indices first (fail-fast)
+// Do marks todos as done at the given indices (0-based) and optionally archives them
+func Do(repo todotxtlib.TodoRepository, indices []int, autoArchive bool) (DoResult, error) {
+	// STEP 1: Validate all indices and check if already done
 	allTodos, err := repo.ListAll()
 	if err != nil {
 		return DoResult{}, fmt.Errorf("failed to list todos: %w", err)
@@ -23,24 +24,39 @@ func Do(repo todotxtlib.TodoRepository, indices []int) (DoResult, error) {
 		if index < 0 || index >= len(allTodos) {
 			return DoResult{}, fmt.Errorf("invalid index: %d", index)
 		}
+		// Check if already done
+		if allTodos[index].Done {
+			return DoResult{}, fmt.Errorf("TODO: %d is already marked done.", allTodos[index].LineNumber)
+		}
 	}
 
-	// STEP 2: All indices are valid, proceed with toggles
-	toggledTodos := make([]todotxtlib.Todo, 0, len(indices))
+	// STEP 2: All indices are valid and not done, proceed with marking as done
+	markedTodos := make([]todotxtlib.Todo, 0, len(indices))
 
 	for _, index := range indices {
-		todo, err := repo.ToggleDone(index)
+		todo, err := repo.MarkDone(index)
 		if err != nil {
-			// This should not happen since we validated indices
-			return DoResult{}, fmt.Errorf("failed to toggle todo at index %d: %w", index, err)
+			return DoResult{}, fmt.Errorf("failed to mark todo at index %d: %w", index, err)
 		}
-		toggledTodos = append(toggledTodos, todo)
+		markedTodos = append(markedTodos, todo)
 	}
 
-	repo.Sort(nil)
+	// STEP 3: Archive if requested
+	var archivedTodos []todotxtlib.Todo
+	if autoArchive {
+		archivedTodos, err = repo.ArchiveDoneTodos()
+		if err != nil {
+			return DoResult{}, fmt.Errorf("failed to archive: %w", err)
+		}
+	}
+
+	// STEP 4: Save changes
 	if err := repo.Save(); err != nil {
 		return DoResult{}, fmt.Errorf("failed to save: %w", err)
 	}
 
-	return DoResult{ToggledTodos: toggledTodos}, nil
+	return DoResult{
+		MarkedTodos:   markedTodos,
+		ArchivedTodos: archivedTodos,
+	}, nil
 }

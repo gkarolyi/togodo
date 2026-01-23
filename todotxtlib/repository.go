@@ -12,6 +12,7 @@ type TodoRepository interface {
 	Remove(index int) (Todo, error)
 	Update(index int, todo Todo) (Todo, error)
 	ToggleDone(index int) (Todo, error)
+	MarkDone(index int) (Todo, error)
 	SetPriority(index int, priority string) (Todo, error)
 	Filter(filter Filter) ([]Todo, error)
 	Sort(sort *Sort)
@@ -19,6 +20,7 @@ type TodoRepository interface {
 	FindIndexByLineNumber(lineNumber int) int
 	ListProjects() ([]string, error)
 	ListContexts() ([]string, error)
+	ArchiveDoneTodos() ([]Todo, error)
 	Save() error
 }
 
@@ -99,6 +101,18 @@ func (r *FileRepository) ToggleDone(index int) (Todo, error) {
 	return r.todos[index], nil
 }
 
+// MarkDone marks a todo as done (doesn't toggle, only marks as done)
+func (r *FileRepository) MarkDone(index int) (Todo, error) {
+	if index < 0 || index >= len(r.todos) {
+		return Todo{}, fmt.Errorf("index out of bounds")
+	}
+	// Only mark as done if not already done
+	if !r.todos[index].Done {
+		r.todos[index].ToggleDone()
+	}
+	return r.todos[index], nil
+}
+
 // SetPriority sets the priority of a todo
 func (r *FileRepository) SetPriority(index int, priority string) (Todo, error) {
 	if index < 0 || index >= len(r.todos) {
@@ -173,6 +187,27 @@ func (r FileRepository) ListContexts() ([]string, error) {
 
 	sort.Strings(contexts)
 	return contexts, nil
+}
+
+// ArchiveDoneTodos removes all done todos from the list and returns them
+// Line numbers are preserved for remaining todos
+func (r *FileRepository) ArchiveDoneTodos() ([]Todo, error) {
+	var archived []Todo
+	var remaining []Todo
+
+	for _, todo := range r.todos {
+		if todo.Done {
+			archived = append(archived, todo)
+		} else {
+			remaining = append(remaining, todo)
+		}
+	}
+
+	// Update the repository with only non-done todos
+	// Do NOT renumber - line numbers should be preserved
+	r.todos = remaining
+
+	return archived, nil
 }
 
 // Save saves the todos using the configured writer

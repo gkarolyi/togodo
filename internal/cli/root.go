@@ -51,6 +51,7 @@ func NewRootCmd(repo todotxtlib.TodoRepository) *cobra.Command {
 	rootCmd.PersistentFlags().BoolP("plain", "p", false, "Plain output mode without colors/formatting")
 	rootCmd.PersistentFlags().BoolP("date-on-add", "t", false, "Automatically add creation date when adding tasks")
 	rootCmd.PersistentFlags().BoolP("preserve-line-numbers", "n", false, "Preserve line numbers when deleting tasks")
+	rootCmd.PersistentFlags().BoolP("no-auto-archive", "a", false, "Don't automatically archive completed tasks")
 
 	// Set up persistent pre-run to handle --file flag globally and validate config
 	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {

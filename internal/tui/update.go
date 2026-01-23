@@ -152,7 +152,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 			if len(indices) > 0 {
-				_, err := cmd.Do(m.repository, indices)
+				_, err := cmd.Do(m.repository, indices, true) // Auto-archive in TUI
 				if err != nil {
 					// TODO: Show error in UI
 				}
