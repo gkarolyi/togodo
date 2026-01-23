@@ -34,7 +34,7 @@ func Do(repo todotxtlib.TodoRepository, indices []int, autoArchive bool) (DoResu
 	markedTodos := make([]todotxtlib.Todo, 0, len(indices))
 
 	for _, index := range indices {
-		todo, err := repo.MarkDone(index)
+		todo, err := repo.ToggleDone(index)
 		if err != nil {
 			return DoResult{}, fmt.Errorf("failed to mark todo at index %d: %w", index, err)
 		}

@@ -12,7 +12,6 @@ type TodoRepository interface {
 	Remove(index int) (Todo, error)
 	Update(index int, todo Todo) (Todo, error)
 	ToggleDone(index int) (Todo, error)
-	MarkDone(index int) (Todo, error)
 	SetPriority(index int, priority string) (Todo, error)
 	Filter(filter Filter) ([]Todo, error)
 	Sort(sort *Sort)
@@ -98,18 +97,6 @@ func (r *FileRepository) ToggleDone(index int) (Todo, error) {
 		return Todo{}, fmt.Errorf("index out of bounds")
 	}
 	r.todos[index].ToggleDone()
-	return r.todos[index], nil
-}
-
-// MarkDone marks a todo as done (doesn't toggle, only marks as done)
-func (r *FileRepository) MarkDone(index int) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
-	}
-	// Only mark as done if not already done
-	if !r.todos[index].Done {
-		r.todos[index].ToggleDone()
-	}
 	return r.todos[index], nil
 }
 
