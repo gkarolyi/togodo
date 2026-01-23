@@ -58,7 +58,8 @@ func Archive(repo todotxtlib.TodoRepository, doneReader todotxtlib.Reader, doneW
 	}
 
 	// Archive by using the repository's ArchiveDoneTodos method
-	_, err = repo.ArchiveDoneTodos()
+	// Renumber remaining tasks when explicitly archiving
+	_, err = repo.ArchiveDoneTodos(true)
 	if err != nil {
 		return ArchiveResult{}, fmt.Errorf("failed to archive done todos: %w", err)
 	}

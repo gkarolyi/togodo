@@ -19,7 +19,7 @@ type TodoRepository interface {
 	FindIndexByLineNumber(lineNumber int) int
 	ListProjects() ([]string, error)
 	ListContexts() ([]string, error)
-	ArchiveDoneTodos() ([]Todo, error)
+	ArchiveDoneTodos(renumber bool) ([]Todo, error)
 	Save() error
 }
 
@@ -206,8 +206,9 @@ func (r FileRepository) ListContexts() ([]string, error) {
 }
 
 // ArchiveDoneTodos removes all done todos from the list and returns them
-// Renumbers remaining todos starting from 1
-func (r *FileRepository) ArchiveDoneTodos() ([]Todo, error) {
+// If renumber is true, renumbers remaining todos starting from 1
+// If renumber is false, preserves line numbers (leaves gaps)
+func (r *FileRepository) ArchiveDoneTodos(renumber bool) ([]Todo, error) {
 	var archived []Todo
 	var remaining []Todo
 
@@ -226,9 +227,11 @@ func (r *FileRepository) ArchiveDoneTodos() ([]Todo, error) {
 	// Update the repository with only non-done todos
 	r.todos = remaining
 
-	// Renumber remaining todos starting from 1
-	for i := range r.todos {
-		r.todos[i].LineNumber = i + 1
+	// Optionally renumber remaining todos
+	if renumber {
+		for i := range r.todos {
+			r.todos[i].LineNumber = i + 1
+		}
 	}
 
 	return archived, nil

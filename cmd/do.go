@@ -44,7 +44,8 @@ func Do(repo todotxtlib.TodoRepository, indices []int, autoArchive bool) (DoResu
 	// STEP 3: Archive if requested
 	var archivedTodos []todotxtlib.Todo
 	if autoArchive {
-		archivedTodos, err = repo.ArchiveDoneTodos()
+		// Preserve line numbers when auto-archiving from do command
+		archivedTodos, err = repo.ArchiveDoneTodos(false)
 		if err != nil {
 			return DoResult{}, fmt.Errorf("failed to archive: %w", err)
 		}
