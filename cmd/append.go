@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
@@ -20,8 +21,15 @@ func Append(repo todotxtlib.TodoRepository, index int, text string) (AppendResul
 		return AppendResult{}, fmt.Errorf("failed to get todo: %w", err)
 	}
 
-	// Append text
-	newText := todo.Text + " " + text
+	// Append text, checking if we need a space
+	var newText string
+	if len(text) > 0 && strings.ContainsAny(string(text[0]), ",.;:!?)]}") {
+		// No space before punctuation
+		newText = todo.Text + text
+	} else {
+		// Add space before regular text
+		newText = todo.Text + " " + text
+	}
 
 	// Create updated todo
 	updatedTodo := todotxtlib.NewTodo(newText)
