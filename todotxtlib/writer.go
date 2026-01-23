@@ -31,6 +31,26 @@ func (w *fileWriter) Write(todos []Todo) error {
 	}
 	defer file.Close()
 
+	// Check if todos have line numbers set (for line number preservation)
+	hasLineNumbers := false
+	for _, todo := range todos {
+		if todo.LineNumber > 0 {
+			hasLineNumbers = true
+			break
+		}
+	}
+
+	// If no line numbers are set, write sequentially
+	if !hasLineNumbers {
+		for _, todo := range todos {
+			if _, err := file.WriteString(todo.Text + "\n"); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	// Line numbers are set - preserve them with gaps
 	// Find the maximum line number to know how many lines to write
 	maxLineNum := 0
 	for _, todo := range todos {
@@ -83,6 +103,7 @@ type bufferWriter struct {
 }
 
 // Write writes the given todos to the io.Writer
+// Note: BufferWriter always writes sequentially without line number preservation
 func (w *bufferWriter) Write(todos []Todo) error {
 	// If the writer is a *bytes.Buffer, reset it to avoid appending
 	if buf, ok := w.writer.(*bytes.Buffer); ok {
