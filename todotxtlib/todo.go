@@ -160,7 +160,29 @@ func parseProjects(text string) []string {
 }
 
 func parseContexts(text string) []string {
-	contexts := contextRe.FindAllString(text, -1)
+	// Match all @word patterns
+	matches := contextRe.FindAllStringIndex(text, -1)
+	contexts := make([]string, 0, len(matches))
+
+	for _, match := range matches {
+		// Check if @ is preceded by characters that indicate it's not a context
+		if match[0] > 0 {
+			prevChar := text[match[0]-1]
+			// Skip if preceded by:
+			// - Alphanumeric (email address like "user@domain.com")
+			// - Colon (tag-like pattern like "w:@context")
+			// - Opening paren (inside parens like "(@context")
+			if (prevChar >= 'a' && prevChar <= 'z') ||
+			   (prevChar >= 'A' && prevChar <= 'Z') ||
+			   (prevChar >= '0' && prevChar <= '9') ||
+			   prevChar == ':' ||
+			   prevChar == '(' {
+				continue
+			}
+		}
+		contexts = append(contexts, text[match[0]:match[1]])
+	}
+
 	slices.Sort(contexts)
 	return slices.Compact(contexts)
 }

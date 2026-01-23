@@ -11,17 +11,20 @@ import (
 // NewListconCmd creates a Cobra command for listing contexts
 func NewListconCmd(repo todotxtlib.TodoRepository) *cobra.Command {
 	return &cobra.Command{
-		Use:   "listcon",
+		Use:   "listcon [TERM...]",
 		Short: "List all contexts",
 		Long: `Lists all contexts (@context) found in todos.
 
 # list all contexts
 togodo listcon
+
+# list contexts from tasks containing "+project"
+togodo listcon +project
 `,
 		Aliases: []string{"lsc"},
 		RunE: func(command *cobra.Command, args []string) error {
-			// Call business logic
-			result, err := cmd.Listcon(repo)
+			// Call business logic with optional search terms
+			result, err := cmd.Listcon(repo, args)
 			if err != nil {
 				return err
 			}
