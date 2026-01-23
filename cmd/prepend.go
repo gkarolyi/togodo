@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"regexp"
 
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
@@ -12,7 +13,9 @@ type PrependResult struct {
 	LineNumber int
 }
 
-// Prepend prepends text to a todo, preserving priority if present
+var datePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} `)
+
+// Prepend prepends text to a todo, preserving priority and creation date
 func Prepend(repo todotxtlib.TodoRepository, index int, text string) (PrependResult, error) {
 	// Get existing todo
 	todo, err := repo.Get(index)
@@ -20,19 +23,30 @@ func Prepend(repo todotxtlib.TodoRepository, index int, text string) (PrependRes
 		return PrependResult{}, fmt.Errorf("failed to get todo: %w", err)
 	}
 
-	// Extract priority if present
+	// Build new text preserving priority and creation date
 	todoText := todo.Text
 	var newText string
+	remaining := todoText
 
-	if len(todoText) >= 4 && todoText[0] == '(' && todoText[2] == ')' && todoText[3] == ' ' {
-		// Has priority like "(A) task"
-		priority := todoText[0:4] // "(A) "
-		rest := todoText[4:]
-		newText = priority + text + " " + rest
-	} else {
-		// No priority
-		newText = text + " " + todoText
+	// Step 1: Extract and preserve priority if present
+	var priorityPrefix string
+	if len(remaining) >= 4 && remaining[0] == '(' && remaining[2] == ')' && remaining[3] == ' ' {
+		// Has priority like "(A) "
+		priorityPrefix = remaining[0:4]
+		remaining = remaining[4:]
 	}
+
+	// Step 2: Extract and preserve creation date if present
+	var datePrefix string
+	if datePattern.MatchString(remaining) {
+		// Has creation date like "2009-02-13 "
+		dateMatch := datePattern.FindString(remaining)
+		datePrefix = dateMatch
+		remaining = remaining[len(dateMatch):]
+	}
+
+	// Step 3: Build new text with prepended text after priority and date
+	newText = priorityPrefix + datePrefix + text + " " + remaining
 
 	// Create updated todo
 	updatedTodo := todotxtlib.NewTodo(newText)

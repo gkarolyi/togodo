@@ -13,26 +13,39 @@ import (
 // NewPrependCmd creates a Cobra command for prepending to todos
 func NewPrependCmd(repo todotxtlib.TodoRepository) *cobra.Command {
 	return &cobra.Command{
-		Use:   "prepend ITEM# \"TEXT TO PREPEND\"",
+		Use:   "prepend NR \"TEXT TO PREPEND\"",
 		Short: "Prepend text to a todo item",
-		Long: `Prepends text to the beginning of a todo item, preserving priority.
+		Long: `Prepends text to the beginning of a todo item, preserving priority and date.
 
 # prepend text to task 2
 togodo prepend 2 "really"
 `,
-		Args:    cobra.MinimumNArgs(2),
 		Aliases: []string{"prep"},
 		RunE: func(command *cobra.Command, args []string) error {
+			// Check arguments
+			if len(args) < 2 {
+				fmt.Fprintln(command.OutOrStdout(), `usage: togodo prepend NR "TEXT TO PREPEND"`)
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
+			}
+
 			// Parse line number (1-based)
 			lineNum, err := strconv.Atoi(args[0])
 			if err != nil {
-				return fmt.Errorf("invalid line number: %s", args[0])
+				fmt.Fprintln(command.OutOrStdout(), `usage: togodo prepend NR "TEXT TO PREPEND"`)
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
 			}
 
 			// Find the array index for this line number
 			index := repo.FindIndexByLineNumber(lineNum)
 			if index == -1 {
-				return fmt.Errorf("TODO: No task %d.", lineNum)
+				fmt.Fprintf(command.OutOrStdout(), "TODO: No task %d.\n", lineNum)
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
 			}
 
 			// Get text to prepend
