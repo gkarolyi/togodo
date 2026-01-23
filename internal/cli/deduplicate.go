@@ -30,9 +30,12 @@ togodo deduplicate
 
 			// Format output to match todo.txt-cli
 			if result.RemovedCount == 0 {
-				fmt.Fprintln(command.OutOrStdout(), "TODO: No duplicates found.")
+				fmt.Fprintln(command.OutOrStdout(), "TODO: No duplicate tasks found")
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
 			} else {
-				fmt.Fprintf(command.OutOrStdout(), "TODO: %d duplicate task(s) removed.\n", result.RemovedCount)
+				fmt.Fprintf(command.OutOrStdout(), "TODO: %d duplicate task(s) removed\n", result.RemovedCount)
 			}
 			return nil
 		},
