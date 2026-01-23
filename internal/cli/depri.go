@@ -22,31 +22,41 @@ togodo depri 1
 # remove priority from multiple tasks
 togodo depri 1 2 3
 `,
-		Args:    cobra.MinimumNArgs(1),
 		Aliases: []string{"dp"},
 		RunE: func(command *cobra.Command, args []string) error {
-			var lastErr error
+			// Check arguments
+			if len(args) < 1 {
+				fmt.Fprintln(command.OutOrStdout(), "usage: togodo depri NR [NR ...]")
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
+			}
+
+			var hadError bool
 			// Process each line number
 			for _, arg := range args {
 				// Parse line number (1-based)
 				lineNum, err := strconv.Atoi(arg)
 				if err != nil {
-					return fmt.Errorf("invalid line number: %s", arg)
+					fmt.Fprintln(command.OutOrStdout(), "usage: togodo depri NR [NR ...]")
+					command.SilenceErrors = true
+					command.SilenceUsage = true
+					return fmt.Errorf("")
 				}
 
 				// Find the array index for this line number
 				index := repo.FindIndexByLineNumber(lineNum)
 				if index == -1 {
-					lastErr = fmt.Errorf("TODO: No task %d.", lineNum)
-					fmt.Fprintf(command.OutOrStderr(), "%v\n", lastErr)
+					hadError = true
+					fmt.Fprintf(command.OutOrStdout(), "TODO: No task %d.\n", lineNum)
 					continue
 				}
 
 				// Call business logic
 				result, err := cmd.Depri(repo, index)
 				if err != nil {
-					lastErr = err
-					fmt.Fprintf(command.OutOrStderr(), "%v\n", err)
+					hadError = true
+					fmt.Fprintln(command.OutOrStdout(), err.Error())
 					continue
 				}
 
@@ -54,8 +64,14 @@ togodo depri 1 2 3
 				fmt.Fprintf(command.OutOrStdout(), "%d %s\n", result.LineNumber, result.Todo.Text)
 				fmt.Fprintf(command.OutOrStdout(), "TODO: %d deprioritized.\n", result.LineNumber)
 			}
-			// Return error if any command failed
-			return lastErr
+
+			// Return error without message if any command failed
+			if hadError {
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
+			}
+			return nil
 		},
 	}
 }
