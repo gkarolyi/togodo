@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/gkarolyi/togodo/cmd"
 	"github.com/gkarolyi/togodo/todotxtlib"
@@ -12,14 +11,22 @@ import (
 // NewListpriCmd creates a Cobra command for listing todos by priority
 func NewListpriCmd(repo todotxtlib.TodoRepository) *cobra.Command {
 	return &cobra.Command{
-		Use:   "listpri [PRIORITY]",
+		Use:   "listpri [PRIORITY] [TERM...]",
 		Short: "List todos with specific priority",
 		Long: `Lists all todos with the specified priority.
 
 # list all A-priority tasks
 togodo listpri A
+
+# list tasks with priority A-C
+togodo listpri A-C
+
+# list tasks with priority B or X
+togodo listpri BX
+
+# list priority B tasks containing "urgent"
+togodo listpri B urgent
 `,
-		Args:    cobra.MaximumNArgs(1),
 		Aliases: []string{"lsp"},
 		RunE: func(command *cobra.Command, args []string) error {
 			// Check for plain mode
@@ -31,14 +38,8 @@ togodo listpri A
 				}
 			}
 
-			// Default to listing all priorities
-			priority := ""
-			if len(args) > 0 {
-				priority = strings.ToUpper(args[0])
-			}
-
-			// Call business logic
-			result, err := cmd.Listpri(repo, priority)
+			// Call business logic with all arguments
+			result, err := cmd.Listpri(repo, args)
 			if err != nil {
 				return err
 			}
