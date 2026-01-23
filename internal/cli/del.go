@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/gkarolyi/togodo/cmd"
 	"github.com/gkarolyi/togodo/todotxtlib"
@@ -22,9 +23,16 @@ togodo del 1
 # delete multiple tasks
 togodo del 1 3 5
 `,
-		Args:    cobra.MinimumNArgs(1),
 		Aliases: []string{"rm"},
 		RunE: func(command *cobra.Command, args []string) error {
+			// Check arguments
+			if len(args) < 1 {
+				fmt.Fprintln(command.OutOrStdout(), "usage: togodo del NR [TERM]")
+				command.SilenceErrors = true
+				command.SilenceUsage = true
+				return fmt.Errorf("")
+			}
+
 			// Determine if this is a term delete or task delete
 			// If we have 2+ args and the second arg is not a number, treat as term delete
 			if len(args) >= 2 {
@@ -52,13 +60,19 @@ func handleDelTasks(command *cobra.Command, repo todotxtlib.TodoRepository, args
 	for _, arg := range args {
 		lineNum, err := strconv.Atoi(arg)
 		if err != nil {
-			return fmt.Errorf("invalid line number: %s", arg)
+			fmt.Fprintln(command.OutOrStdout(), "usage: togodo del NR [TERM]")
+			command.SilenceErrors = true
+			command.SilenceUsage = true
+			return fmt.Errorf("")
 		}
 
 		// Find the array index for this line number
 		index := repo.FindIndexByLineNumber(lineNum)
 		if index == -1 {
-			return fmt.Errorf("TODO: No task %d.", lineNum)
+			fmt.Fprintf(command.OutOrStdout(), "TODO: No task %d.\n", lineNum)
+			command.SilenceErrors = true
+			command.SilenceUsage = true
+			return fmt.Errorf("")
 		}
 		indices = append(indices, index)
 	}
@@ -66,7 +80,10 @@ func handleDelTasks(command *cobra.Command, repo todotxtlib.TodoRepository, args
 	// Call business logic
 	result, err := cmd.Del(repo, indices)
 	if err != nil {
-		return err
+		fmt.Fprintln(command.OutOrStdout(), err.Error())
+		command.SilenceErrors = true
+		command.SilenceUsage = true
+		return fmt.Errorf("")
 	}
 
 	// Format output - show each deleted task
@@ -85,30 +102,47 @@ func handleDelTerm(command *cobra.Command, repo todotxtlib.TodoRepository, args 
 	// Parse line number (first arg)
 	lineNum, err := strconv.Atoi(args[0])
 	if err != nil {
-		return fmt.Errorf("invalid line number: %s", args[0])
+		fmt.Fprintln(command.OutOrStdout(), "usage: togodo del NR [TERM]")
+		command.SilenceErrors = true
+		command.SilenceUsage = true
+		return fmt.Errorf("")
 	}
 
 	// Find the array index
 	index := repo.FindIndexByLineNumber(lineNum)
 	if index == -1 {
-		return fmt.Errorf("TODO: No task %d.", lineNum)
+		fmt.Fprintf(command.OutOrStdout(), "TODO: No task %d.\n", lineNum)
+		command.SilenceErrors = true
+		command.SilenceUsage = true
+		return fmt.Errorf("")
+	}
+
+	// Get the todo first to show it
+	todo, err := repo.Get(index)
+	if err != nil {
+		fmt.Fprintln(command.OutOrStdout(), err.Error())
+		command.SilenceErrors = true
+		command.SilenceUsage = true
+		return fmt.Errorf("")
 	}
 
 	// Join remaining args as the term to delete
-	term := args[1]
-	if len(args) > 2 {
-		// If multiple words, join them
-		term = args[1] // For now, just use the second arg as the term
-	}
+	term := strings.Join(args[1:], " ")
 
 	// Call business logic
 	result, err := cmd.DelTerm(repo, index, term)
 	if err != nil {
-		return err
+		// Show original todo and custom error message
+		fmt.Fprintf(command.OutOrStdout(), "%d %s\n", todo.LineNumber, todo.Text)
+		fmt.Fprintf(command.OutOrStdout(), "TODO: '%s' not found; no removal done.\n", term)
+		command.SilenceErrors = true
+		command.SilenceUsage = true
+		return fmt.Errorf("")
 	}
 
-	// Format output
-	fmt.Fprintf(command.OutOrStdout(), "%d %s\n", result.ModifiedTodo.LineNumber, result.ModifiedTodo.Text)
+	// Format output - show modified todo
+	fmt.Fprintf(command.OutOrStdout(), "%d %s\n", result.LineNumber, result.OriginalText)
 	fmt.Fprintf(command.OutOrStdout(), "TODO: Removed '%s' from task.\n", result.RemovedTerm)
+	fmt.Fprintf(command.OutOrStdout(), "%d %s\n", result.LineNumber, result.ModifiedText)
 	return nil
 }

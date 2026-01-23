@@ -14,7 +14,9 @@ type DelResult struct {
 
 // DelTermResult contains the result of removing a term from a task
 type DelTermResult struct {
-	ModifiedTodo todotxtlib.Todo
+	LineNumber   int
+	OriginalText string
+	ModifiedText string
 	RemovedTerm  string
 }
 
@@ -85,9 +87,12 @@ func DelTerm(repo todotxtlib.TodoRepository, index int, term string) (DelTermRes
 		return DelTermResult{}, fmt.Errorf("term '%s' not found in task", term)
 	}
 
-	// Update the todo
-	todo.Text = newText
-	_, err = repo.Update(index, todo)
+	// Create updated todo with new text
+	updatedTodo := todotxtlib.NewTodo(newText)
+	updatedTodo.LineNumber = todo.LineNumber
+
+	// Update in repository
+	_, err = repo.Update(index, updatedTodo)
 	if err != nil {
 		return DelTermResult{}, fmt.Errorf("failed to update todo: %w", err)
 	}
@@ -98,36 +103,25 @@ func DelTerm(repo todotxtlib.TodoRepository, index int, term string) (DelTermRes
 	}
 
 	return DelTermResult{
-		ModifiedTodo: todo,
+		LineNumber:   todo.LineNumber,
+		OriginalText: oldText,
+		ModifiedText: updatedTodo.Text,
 		RemovedTerm:  term,
 	}, nil
 }
 
-// removeTerm removes a term from text, handling word boundaries and extra spaces
+// removeTerm removes the first occurrence of a term from text
 func removeTerm(text, term string) string {
-	// Simple approach: replace all occurrences of the term
-	// Handle both " term " and " term" at end and "term " at start
-	result := text
-
-	// Try to remove with surrounding spaces first
-	result = strings.ReplaceAll(result, " "+term+" ", " ")
-
-	// Try to remove at the start
-	if strings.HasPrefix(result, term+" ") {
-		result = strings.TrimPrefix(result, term+" ")
+	// Find first occurrence
+	index := strings.Index(text, term)
+	if index == -1 {
+		return text
 	}
 
-	// Try to remove at the end
-	if strings.HasSuffix(result, " "+term) {
-		result = strings.TrimSuffix(result, " "+term)
-	}
+	// Remove the term
+	result := text[:index] + text[index+len(term):]
 
-	// If the whole text is just the term
-	if result == term {
-		result = ""
-	}
-
-	// Clean up multiple spaces
+	// Clean up multiple spaces and trim
 	result = strings.Join(strings.Fields(result), " ")
 
 	return result

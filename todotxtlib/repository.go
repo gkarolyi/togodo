@@ -69,8 +69,7 @@ func (r *FileRepository) Remove(index int) (Todo, error) {
 	todo := r.todos[index]
 	r.todos = append(r.todos[:index], r.todos[index+1:]...)
 
-	// Renumber remaining todos
-	r.renumber()
+	// Do NOT renumber - line numbers should be preserved
 
 	return todo, nil
 }
