@@ -206,12 +206,16 @@ func (r FileRepository) ListContexts() ([]string, error) {
 }
 
 // ArchiveDoneTodos removes all done todos from the list and returns them
-// Line numbers are preserved for remaining todos
+// Renumbers remaining todos starting from 1
 func (r *FileRepository) ArchiveDoneTodos() ([]Todo, error) {
 	var archived []Todo
 	var remaining []Todo
 
 	for _, todo := range r.todos {
+		// Skip already deleted (empty) todos
+		if todo.Text == "" {
+			continue
+		}
 		if todo.Done {
 			archived = append(archived, todo)
 		} else {
@@ -220,8 +224,12 @@ func (r *FileRepository) ArchiveDoneTodos() ([]Todo, error) {
 	}
 
 	// Update the repository with only non-done todos
-	// Do NOT renumber - line numbers should be preserved
 	r.todos = remaining
+
+	// Renumber remaining todos starting from 1
+	for i := range r.todos {
+		r.todos[i].LineNumber = i + 1
+	}
 
 	return archived, nil
 }

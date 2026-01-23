@@ -39,13 +39,13 @@ togodo archive
 
 			// Format output to match todo.txt-cli
 			if len(result.ArchivedTodos) == 0 {
-				fmt.Fprintf(command.OutOrStdout(), "TODO: todo.txt does not contain any done tasks.\n")
+				fmt.Fprintf(command.OutOrStdout(), "TODO: $HOME/todo.txt does not contain any done tasks.\n")
 			} else {
 				// Print each archived todo
 				for _, todo := range result.ArchivedTodos {
 					fmt.Fprintf(command.OutOrStdout(), "%s\n", todo.Text)
 				}
-				fmt.Fprintf(command.OutOrStdout(), "TODO: todo.txt archived.\n")
+				fmt.Fprintf(command.OutOrStdout(), "TODO: $HOME/todo.txt archived.\n")
 			}
 
 			return nil

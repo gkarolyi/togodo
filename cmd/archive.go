@@ -43,6 +43,12 @@ func Archive(repo todotxtlib.TodoRepository, doneReader todotxtlib.Reader, doneW
 		return ArchiveResult{}, fmt.Errorf("failed to read done.txt: %w", err)
 	}
 
+	// Renumber completed todos to be appended after existing done todos
+	startLine := len(existingDoneTodos) + 1
+	for i := range completedTodos {
+		completedTodos[i].LineNumber = startLine + i
+	}
+
 	// Combine existing and new done todos
 	allDoneTodos := append(existingDoneTodos, completedTodos...)
 
@@ -51,22 +57,10 @@ func Archive(repo todotxtlib.TodoRepository, doneReader todotxtlib.Reader, doneW
 		return ArchiveResult{}, fmt.Errorf("failed to write to done.txt: %w", err)
 	}
 
-	// Update repository with only active todos
-	// We need to clear and re-add all active todos
-	// First, remove all todos in reverse order to avoid index issues
-	for i := len(allTodos) - 1; i >= 0; i-- {
-		_, err := repo.Remove(i)
-		if err != nil {
-			return ArchiveResult{}, fmt.Errorf("failed to remove todo at index %d: %w", i, err)
-		}
-	}
-
-	// Add back only active todos
-	for _, todo := range activeTodos {
-		_, err := repo.Add(todo.Text)
-		if err != nil {
-			return ArchiveResult{}, fmt.Errorf("failed to add active todo: %w", err)
-		}
+	// Archive by using the repository's ArchiveDoneTodos method
+	_, err = repo.ArchiveDoneTodos()
+	if err != nil {
+		return ArchiveResult{}, fmt.Errorf("failed to archive done todos: %w", err)
 	}
 
 	// Save the repository
