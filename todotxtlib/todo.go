@@ -154,7 +154,27 @@ func (t Todo) Equals(other Todo) bool {
 }
 
 func parseProjects(text string) []string {
-	projects := projectRe.FindAllString(text, -1)
+	// Match all +word patterns
+	matches := projectRe.FindAllStringIndex(text, -1)
+	projects := make([]string, 0, len(matches))
+
+	for _, match := range matches {
+		// Check if + is preceded by characters that indicate it's not a project
+		if match[0] > 0 {
+			prevChar := text[match[0]-1]
+			// Skip if preceded by:
+			// - Alphanumeric (email address like "user+tag@domain.com")
+			// - Opening bracket (in brackets like "[+project]")
+			if (prevChar >= 'a' && prevChar <= 'z') ||
+			   (prevChar >= 'A' && prevChar <= 'Z') ||
+			   (prevChar >= '0' && prevChar <= '9') ||
+			   prevChar == '[' {
+				continue
+			}
+		}
+		projects = append(projects, text[match[0]:match[1]])
+	}
+
 	slices.Sort(projects)
 	return slices.Compact(projects)
 }
