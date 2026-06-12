@@ -16,7 +16,7 @@ func TestListpri(t *testing.T) {
 	})
 
 	// List priority A
-	result, err := Listpri(repo, "A")
+	result, err := Listpri(repo, []string{"A"})
 	if err != nil {
 		t.Fatalf("Listpri failed: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestListpriAllPriorities(t *testing.T) {
 	})
 
 	// List all prioritized todos (empty priority string)
-	result, err := Listpri(repo, "")
+	result, err := Listpri(repo, []string{})
 	if err != nil {
 		t.Fatalf("Listpri failed: %v", err)
 	}
@@ -81,7 +81,7 @@ func TestListpriExcludesDone(t *testing.T) {
 	toggleTodos(t, repo, []int{0})
 
 	// List priority A
-	result, err := Listpri(repo, "A")
+	result, err := Listpri(repo, []string{"A"})
 	if err != nil {
 		t.Fatalf("Listpri failed: %v", err)
 	}

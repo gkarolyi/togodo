@@ -48,8 +48,11 @@ togodo prepend 2 "really"
 				return fmt.Errorf("")
 			}
 
-			// Get text to prepend
+			// Get text to prepend and squash newlines
 			text := strings.Join(args[1:], " ")
+			// Handle both actual newlines and escaped \n sequences
+			text = strings.ReplaceAll(text, "\\n", " ")
+			text = strings.ReplaceAll(text, "\n", " ")
 
 			// Call business logic
 			result, err := cmd.Prepend(repo, index, text)

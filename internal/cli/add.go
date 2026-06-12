@@ -30,10 +30,14 @@ togodo add Buy milk and eggs
 			dateFlag, _ := command.Root().Flags().GetBool("date-on-add")
 			autoDate := dateFlag || viper.GetBool("auto_add_creation_date")
 
-			// Join args to check for newlines
+			// Join args and squash newlines into spaces
 			text := strings.Join(args, " ")
+			// Handle both actual newlines and escaped \n sequences
+			text = strings.ReplaceAll(text, "\\n", " ")
+			text = strings.ReplaceAll(text, "\n", " ")
 
-			// If text contains newlines, use AddMultiple
+			// If text contains newlines after processing, use AddMultiple
+			// (This branch should never be hit now, but kept for safety)
 			if strings.Contains(text, "\n") {
 				result, err := cmd.AddMultiple(repo, text, autoDate)
 				if err != nil {

@@ -12,7 +12,7 @@ func TestListall(t *testing.T) {
 	repo.Add("another active")
 
 	// Mark one as done
-	_, err := Do(repo, []int{0})
+	_, err := Do(repo, []int{0}, false)
 	if err != nil {
 		t.Fatalf("Failed to mark todo as done: %v", err)
 	}

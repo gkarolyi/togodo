@@ -14,7 +14,7 @@ func TestListproj(t *testing.T) {
 		"no project",
 	})
 
-	result, err := Listproj(repo)
+	result, err := Listproj(repo, []string{})
 	if err != nil {
 		t.Fatalf("Listproj failed: %v", err)
 	}

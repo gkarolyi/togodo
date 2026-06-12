@@ -14,7 +14,7 @@ func TestListcon(t *testing.T) {
 		"no context",
 	})
 
-	result, err := Listcon(repo)
+	result, err := Listcon(repo, []string{})
 	if err != nil {
 		t.Fatalf("Listcon failed: %v", err)
 	}

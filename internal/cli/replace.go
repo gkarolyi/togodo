@@ -42,8 +42,11 @@ togodo replace 1 "new task text"
 				return fmt.Errorf("")
 			}
 
-			// Get new text (join remaining args)
+			// Get new text (join remaining args) and squash newlines
 			newText := strings.Join(args[1:], " ")
+			// Handle both actual newlines and escaped \n sequences
+			newText = strings.ReplaceAll(newText, "\\n", " ")
+			newText = strings.ReplaceAll(newText, "\n", " ")
 
 			// Call business logic
 			result, err := cmd.Replace(repo, index, newText)

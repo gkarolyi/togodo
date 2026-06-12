@@ -145,16 +145,16 @@ func TestDo(t *testing.T) {
 		repo, _ := todotxtlib.NewFileRepository(reader, writer)
 
 		// Execute
-		result, err := Do(repo, []int{0})
+		result, err := Do(repo, []int{0}, false)
 
 		// Assert
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if len(result.ToggledTodos) != 1 {
-			t.Errorf("expected 1 toggled todo, got %d", len(result.ToggledTodos))
+		if len(result.MarkedTodos) != 1 {
+			t.Errorf("expected 1 toggled todo, got %d", len(result.MarkedTodos))
 		}
-		if !result.ToggledTodos[0].Done {
+		if !result.MarkedTodos[0].Done {
 			t.Error("expected todo to be marked done")
 		}
 	})
@@ -168,7 +168,7 @@ func TestDo(t *testing.T) {
 		repo, _ := todotxtlib.NewFileRepository(reader, writer)
 
 		// Execute with invalid index
-		_, err := Do(repo, []int{99})
+		_, err := Do(repo, []int{99}, false)
 
 		// Assert
 		if err == nil {
@@ -185,7 +185,7 @@ func TestDo(t *testing.T) {
 		repo, _ := todotxtlib.NewFileRepository(reader, writer)
 
 		// Execute with one valid and one invalid index
-		_, err := Do(repo, []int{0, 99})
+		_, err := Do(repo, []int{0, 99}, false)
 
 		// Assert error occurred
 		if err == nil {

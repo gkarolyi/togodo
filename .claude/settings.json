@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(superpowers:*)",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "mcp__plugin_serena_serena__find_symbol",
+      "mcp__plugin_serena_serena__activate_project",
+      "mcp__plugin_serena_serena__search_for_pattern",
+      "mcp__plugin_serena_serena__find_file",
+      "mcp__plugin_serena_serena__get_symbols_overview",
+      "mcp__plugin_serena_serena__replace_content",
+      "Skill(code-review:*)",
+      "Skill(review)"
+    ]
+  },
+  "enabledPlugins": {
+    "serena@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": false,
+    "code-simplifier@claude-plugins-official": true,
+    "learning-output-style@claude-plugins-official": true,
+    "ralph-loop@claude-plugins-official": true,
+    "context7@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": true
+  }
+}

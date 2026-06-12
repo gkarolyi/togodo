@@ -73,6 +73,7 @@ func NewRootCmd(repo todotxtlib.TodoRepository) *cobra.Command {
 
 	// Add subcommands from internal/cli
 	rootCmd.AddCommand(NewAddCmd(repo))
+	rootCmd.AddCommand(NewAddMCmd(repo))
 	rootCmd.AddCommand(NewListCmd(repo))
 	rootCmd.AddCommand(NewListpriCmd(repo))
 	rootCmd.AddCommand(NewListconCmd(repo))
