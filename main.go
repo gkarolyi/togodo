@@ -50,7 +50,7 @@ func main() {
 	// Create service layer
 	service := todotxtlib.NewTodoService(repo)
 
-	presenter := cli.NewPresenter()
+	presenter := cli.NewPresenter(os.Stdout)
 
 	rootCmd := cmd.NewRootCmd(service, repo, presenter)
 

@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"io"
 	"testing"
 
 	"github.com/gkarolyi/togodo/internal/cli"
@@ -10,7 +11,7 @@ import (
 func TestNewRootCmd(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
 	service := todotxtlib.NewTodoService(repo)
-	presenter := cli.NewPresenter()
+	presenter := cli.NewPresenter(io.Discard)
 
 	rootCmd := NewRootCmd(service, repo, presenter)
 

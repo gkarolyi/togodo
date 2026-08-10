@@ -1,38 +1,42 @@
 package cli
 
 import (
+	"fmt"
+	"io"
+
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
-// Presenter handles formatting and outputting command results
+// Presenter handles formatting and outputting command results.
 type Presenter struct {
 	formatter TodoFormatter
-	output    OutputWriter
+	out       io.Writer
 }
 
-func NewPresenter() *Presenter {
+func NewPresenter(out io.Writer) *Presenter {
 	return &Presenter{
 		formatter: NewLipglossFormatter(),
-		output:    NewStdoutWriter(),
+		out:       out,
 	}
 }
 
-// Print prints a single todo item
+// Print prints a single todo item.
 func (p *Presenter) Print(todo todotxtlib.Todo) error {
-	formatted := p.formatter.Format(todo)
-	p.WriteLine(formatted)
-	return nil
+	return p.WriteLine(p.formatter.Format(todo))
 }
 
-// PrintList prints a list of todo items
+// PrintList prints a list of todo items.
 func (p *Presenter) PrintList(todos []todotxtlib.Todo) error {
-	formatted := p.formatter.FormatList(todos)
-	p.output.WriteLines(formatted)
+	for _, line := range p.formatter.FormatList(todos) {
+		if err := p.WriteLine(line); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
-// WriteLine writes a single line to the output
+// WriteLine writes a single line to the output.
 func (p *Presenter) WriteLine(line string) error {
-	p.output.WriteLine(line)
-	return nil
+	_, err := fmt.Fprintln(p.out, line)
+	return err
 }
