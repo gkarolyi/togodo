@@ -2,107 +2,57 @@ package todotxtlib
 
 import (
 	"bytes"
-	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 )
 
+func TestNewRepository(t *testing.T) {
+	repo := NewRepository([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
+
+	todos, err := repo.ListAll()
+	if err != nil {
+		t.Fatalf("ListAll() error = %v, want nil", err)
+	}
+	if len(todos) != 2 {
+		t.Fatalf("ListAll() returned %d todos, want 2", len(todos))
+	}
+}
+
 func TestNewFileRepository(t *testing.T) {
-	t.Run("with a buffer reader and writer", func(t *testing.T) {
-		t.Run("creates new repository with empty buffer", func(t *testing.T) {
-			var buf bytes.Buffer
-			reader := NewBufferReader(&buf)
-			writer := NewBufferWriter(&buf)
+	t.Run("creates repository for missing file", func(t *testing.T) {
+		repo, err := NewFileRepository(filepath.Join(t.TempDir(), "todo.txt"))
+		if err != nil {
+			t.Fatalf("NewFileRepository() error = %v, want nil", err)
+		}
 
-			repo, err := NewFileRepository(reader, writer)
-			if err != nil {
-				t.Fatalf("NewFileRepository() error = %v, want nil", err)
-			}
-			if repo == nil {
-				t.Fatal("NewFileRepository() returned nil repository")
-			}
-
-			todos, err := repo.ListTodos()
-			if err != nil {
-				t.Errorf("ListTodos() error = %v, want nil", err)
-			}
-			if len(todos) != 0 {
-				t.Errorf("ListTodos() returned %d todos, want 0", len(todos))
-			}
-		})
-
-		t.Run("creates new repository with existing content", func(t *testing.T) {
-			var buf bytes.Buffer
-			buf.WriteString("Test todo 1\nTest todo 2\n")
-			reader := NewBufferReader(&buf)
-			writer := NewBufferWriter(&buf)
-
-			repo, err := NewFileRepository(reader, writer)
-			if err != nil {
-				t.Fatalf("NewFileRepository() error = %v, want nil", err)
-			}
-
-			todos, err := repo.ListAll()
-			if err != nil {
-				t.Fatalf("ListAll() error = %v, want nil", err)
-			}
-			if len(todos) != 2 {
-				t.Errorf("ListAll() returned %d todos, want 2", len(todos))
-			}
-		})
+		todos, err := repo.ListAll()
+		if err != nil {
+			t.Fatalf("ListAll() error = %v, want nil", err)
+		}
+		if len(todos) != 0 {
+			t.Fatalf("ListAll() returned %d todos, want 0", len(todos))
+		}
 	})
 
-	t.Run("with a file reader and writer", func(t *testing.T) {
-		t.Run("creates new repository with empty file", func(t *testing.T) {
-			tempDir := t.TempDir()
-			tempFile := filepath.Join(tempDir, "test.todo.txt")
+	t.Run("creates repository with existing content", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "todo.txt")
+		if err := WriteTodoFile(path, createTestTodos()); err != nil {
+			t.Fatalf("WriteTodoFile() error = %v", err)
+		}
 
-			reader := NewFileReader(tempFile)
-			writer := NewFileWriter(tempFile)
+		repo, err := NewFileRepository(path)
+		if err != nil {
+			t.Fatalf("NewFileRepository() error = %v, want nil", err)
+		}
 
-			repo, err := NewFileRepository(reader, writer)
-			if err != nil {
-				t.Fatalf("NewFileRepository() error = %v, want nil", err)
-			}
-
-			todos, err := repo.ListAll()
-			if err != nil {
-				t.Fatalf("ListAll() error = %v, want nil", err)
-			}
-			if len(todos) != 0 {
-				t.Errorf("ListAll() returned %d todos, want 0", len(todos))
-			}
-		})
-
-		t.Run("creates new repository with existing content", func(t *testing.T) {
-			tempDir := t.TempDir()
-			tempFile := filepath.Join(tempDir, "test.todo.txt")
-			testData := createTestTodos()
-			content := ""
-			for _, todo := range testData {
-				content += todo.Text + "\n"
-			}
-			if err := os.WriteFile(tempFile, []byte(content), 0644); err != nil {
-				t.Fatalf("Failed to write test file: %v", err)
-			}
-
-			reader := NewFileReader(tempFile)
-			writer := NewFileWriter(tempFile)
-
-			repo, err := NewFileRepository(reader, writer)
-			if err != nil {
-				t.Fatalf("NewFileRepository() error = %v, want nil", err)
-			}
-
-			todos, err := repo.ListAll()
-			if err != nil {
-				t.Fatalf("ListAll() error = %v, want nil", err)
-			}
-			if len(todos) != 3 {
-				t.Errorf("ListAll() returned %d todos, want 3", len(todos))
-			}
-		})
+		todos, err := repo.ListAll()
+		if err != nil {
+			t.Fatalf("ListAll() error = %v, want nil", err)
+		}
+		if len(todos) != 3 {
+			t.Fatalf("ListAll() returned %d todos, want 3", len(todos))
+		}
 	})
 }
 
@@ -559,15 +509,11 @@ func TestRepository_ListContexts(t *testing.T) {
 func TestRepository_Save(t *testing.T) {
 	t.Run("saves todos to buffer", func(t *testing.T) {
 		var buf bytes.Buffer
-		reader := NewBufferReader(&buf)
-		writer := NewBufferWriter(&buf)
+		repo := NewRepository(nil, func(todos []Todo) error {
+			buf.Reset()
+			return WriteTodos(&buf, todos)
+		})
 
-		repo, err := NewFileRepository(reader, writer)
-		if err != nil {
-			t.Fatalf("NewFileRepository() error = %v, want nil", err)
-		}
-
-		// Add some todos
 		repo.Add("Test todo 1")
 		repo.Add("Test todo 2")
 

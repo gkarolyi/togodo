@@ -16,43 +16,26 @@ var testTodos = []todotxtlib.Todo{
 	todotxtlib.NewTodo("x (C) test todo 3 +project1 @context1"),
 }
 
-// setupEmptyTestRepository creates a new Repository with an empty buffer for testing
+// setupEmptyTestRepository creates a new Repository with an empty buffer for testing.
 func setupEmptyTestRepository(tb testing.TB) (todotxtlib.TodoRepository, *bytes.Buffer) {
-	// Create an empty buffer
 	var buf bytes.Buffer
-
-	// Create reader and writer that work with the buffer
-	reader := todotxtlib.NewBufferReader(&buf)
-	writer := todotxtlib.NewBufferWriter(&buf)
-
-	// Create repository with the buffer-based reader and writer
-	repo, err := todotxtlib.NewFileRepository(reader, writer)
-	if err != nil {
-		tb.Fatalf("Failed to create test repository: %v", err)
-	}
-
-	return repo, &buf
+	return todotxtlib.NewRepository(nil, func(todos []todotxtlib.Todo) error {
+		buf.Reset()
+		return todotxtlib.WriteTodos(&buf, todos)
+	}), &buf
 }
 
-// setupTestRepository creates a new Repository with pre-populated test data
+// setupTestRepository creates a new Repository with pre-populated test data.
 func setupTestRepository(tb testing.TB) (todotxtlib.TodoRepository, *bytes.Buffer) {
-	// Create a buffer with test todos
 	var buf bytes.Buffer
-	for _, todo := range testTodos {
-		buf.WriteString(todo.Text + "\n")
+	if err := todotxtlib.WriteTodos(&buf, testTodos); err != nil {
+		tb.Fatalf("Failed to write test todos: %v", err)
 	}
 
-	// Create reader and writer that work with the buffer
-	reader := todotxtlib.NewBufferReader(&buf)
-	writer := todotxtlib.NewBufferWriter(&buf)
-
-	// Create repository with the buffer-based reader and writer
-	repo, err := todotxtlib.NewFileRepository(reader, writer)
-	if err != nil {
-		tb.Fatalf("Failed to create test repository: %v", err)
-	}
-
-	return repo, &buf
+	return todotxtlib.NewRepository(testTodos, func(todos []todotxtlib.Todo) error {
+		buf.Reset()
+		return todotxtlib.WriteTodos(&buf, todos)
+	}), &buf
 }
 
 // assertNoError asserts that the provided error is nil

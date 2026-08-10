@@ -15,43 +15,27 @@ func createTestTodos() []Todo {
 	}
 }
 
-// setupEmptyTestRepository creates a new Repository with an empty buffer for testing
+// setupEmptyTestRepository creates a new Repository with an empty buffer for testing.
 func setupEmptyTestRepository(tb testing.TB) (TodoRepository, *bytes.Buffer) {
-	// Create an empty buffer
 	var buf bytes.Buffer
-
-	// Create reader and writer that work with the buffer
-	reader := NewBufferReader(&buf)
-	writer := NewBufferWriter(&buf)
-
-	// Create repository with the buffer-based reader and writer
-	repo, err := NewFileRepository(reader, writer)
-	if err != nil {
-		tb.Fatalf("Failed to create test repository: %v", err)
-	}
-
-	return repo, &buf
+	return NewRepository(nil, func(todos []Todo) error {
+		buf.Reset()
+		return WriteTodos(&buf, todos)
+	}), &buf
 }
 
-// setupTestRepository creates a new Repository with pre-populated test data
+// setupTestRepository creates a new Repository with pre-populated test data.
 func setupTestRepository(tb testing.TB) (TodoRepository, *bytes.Buffer) {
-	// Create a buffer with test todos
+	todos := createTestTodos()
 	var buf bytes.Buffer
-	for _, todo := range createTestTodos() {
-		buf.WriteString(todo.Text + "\n")
+	if err := WriteTodos(&buf, todos); err != nil {
+		tb.Fatalf("Failed to write test todos: %v", err)
 	}
 
-	// Create reader and writer that work with the buffer
-	reader := NewBufferReader(&buf)
-	writer := NewBufferWriter(&buf)
-
-	// Create repository with the buffer-based reader and writer
-	repo, err := NewFileRepository(reader, writer)
-	if err != nil {
-		tb.Fatalf("Failed to create test repository: %v", err)
-	}
-
-	return repo, &buf
+	return NewRepository(todos, func(todos []Todo) error {
+		buf.Reset()
+		return WriteTodos(&buf, todos)
+	}), &buf
 }
 
 // assertNoError asserts that the provided error is nil

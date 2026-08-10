@@ -32,25 +32,27 @@ type TodoRepository interface {
 	WriteToString() (string, error)
 }
 
-// FileRepository handles storing and manipulating Todos in a file.
+// FileRepository handles storing and manipulating Todos.
 type FileRepository struct {
-	todos  []Todo
-	reader Reader
-	writer Writer
+	todos []Todo
+	save  func([]Todo) error
 }
 
-// NewFileRepository creates a new repository with custom reader and writer
-func NewFileRepository(reader Reader, writer Writer) (TodoRepository, error) {
-	todos, err := reader.Read()
+// NewRepository creates a repository with pre-loaded todos and an optional save function.
+func NewRepository(todos []Todo, save func([]Todo) error) TodoRepository {
+	return &FileRepository{todos: append([]Todo(nil), todos...), save: save}
+}
+
+// NewFileRepository creates a repository backed by a todo.txt file.
+func NewFileRepository(path string) (TodoRepository, error) {
+	todos, err := ReadTodoFile(path)
 	if err != nil {
 		return nil, err
 	}
 
-	return &FileRepository{
-		todos:  todos,
-		reader: reader,
-		writer: writer,
-	}, nil
+	return NewRepository(todos, func(todos []Todo) error {
+		return WriteTodoFile(path, todos)
+	}), nil
 }
 
 // Add adds a todo to the repository
@@ -241,17 +243,18 @@ func (r FileRepository) ListContexts() ([]string, error) {
 	return contexts, nil
 }
 
-// Save saves the todos using the configured writer
+// Save saves the todos using the configured save function.
 func (r *FileRepository) Save() error {
-	return r.writer.Write(r.todos)
+	if r.save == nil {
+		return nil
+	}
+	return r.save(r.todos)
 }
 
-// WriteToString returns the todos as a string representation
+// WriteToString returns the todos as a string representation.
 func (r *FileRepository) WriteToString() (string, error) {
 	var buffer bytes.Buffer
-	writer := NewBufferWriter(&buffer)
-	err := writer.Write(r.todos)
-	if err != nil {
+	if err := WriteTodos(&buffer, r.todos); err != nil {
 		return "", err
 	}
 	return buffer.String(), nil
