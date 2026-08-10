@@ -27,7 +27,7 @@ func parsePriorityArgs(args []string) ([]int, string, error) {
 }
 
 // NewPriCmd creates a new cobra command for setting priority.
-func NewPriCmd(service todotxtlib.TodoService, presenter *cli.Presenter) *cobra.Command {
+func NewPriCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "pri [LINE NUMBER]...",
 		Short: "Set the priority of a todo item",

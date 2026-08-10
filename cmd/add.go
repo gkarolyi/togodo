@@ -7,7 +7,7 @@ import (
 )
 
 // NewAddCmd creates a new cobra command for adding todos.
-func NewAddCmd(service todotxtlib.TodoService, presenter *cli.Presenter) *cobra.Command {
+func NewAddCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "add [TASK]",
 		Short: "Add a new todo item to the list",

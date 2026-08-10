@@ -64,7 +64,7 @@ func assertContains(tb testing.TB, text, substring string) {
 
 // executeListForTest executes the list search and returns formatted output for testing
 func executeListForTest(repo *todotxtlib.Store, searchQuery string) (string, error) {
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 	todos, err := service.SearchTodos(searchQuery)
 	if err != nil {
 		return "", err

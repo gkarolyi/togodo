@@ -8,7 +8,7 @@ import (
 
 func TestPriCmd_SingleTask(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test setting priority for task 2 (which has priority B)
 	indices, priority, err := parsePriorityArgs([]string{"2", "A"})
@@ -34,7 +34,7 @@ func TestPriCmd_SingleTask(t *testing.T) {
 
 func TestPriCmd_MultipleTasks(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test setting priority for multiple tasks (tasks 1 and 2)
 	indices, priority, err := parsePriorityArgs([]string{"1", "2", "C"})
@@ -60,7 +60,7 @@ func TestPriCmd_MultipleTasks(t *testing.T) {
 
 func TestPriCmd_RemovePriority(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test removing priority by setting empty string
 	indices, priority, err := parsePriorityArgs([]string{"1", ""})
@@ -86,7 +86,7 @@ func TestPriCmd_RemovePriority(t *testing.T) {
 
 func TestPriCmd_InvalidLineNumber(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test with invalid line number (too high)
 	indices, priority, err := parsePriorityArgs([]string{"10", "A"})
@@ -120,7 +120,7 @@ func TestPriCmd_NegativeLineNumber(t *testing.T) {
 
 func TestPriCmd_EmptyRepository(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test setting priority on empty repository
 	indices, priority, err := parsePriorityArgs([]string{"1", "A"})
@@ -141,7 +141,7 @@ func TestPriCmd_MixedValidInvalidNumbers(t *testing.T) {
 
 func TestPriCmd_DoneTaskPriority(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test setting priority on a done task (line 3 is done)
 	indices, priority, err := parsePriorityArgs([]string{"3", "A"})

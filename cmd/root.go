@@ -33,7 +33,7 @@ import (
 )
 
 // NewRootCmd creates the root command and its subcommands, injecting dependencies.
-func NewRootCmd(service todotxtlib.TodoService, store *todotxtlib.Store, presenter *cli.Presenter) *cobra.Command {
+func NewRootCmd(service *todotxtlib.Service, store *todotxtlib.Store, presenter *cli.Presenter) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "togodo",
 		Short: "A CLI tool for managing your todo.txt",

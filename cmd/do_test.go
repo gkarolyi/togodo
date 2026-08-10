@@ -8,7 +8,7 @@ import (
 
 func TestDoCmd_SingleTask(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test toggling a task that's not done (line 1)
 	indices, err := parseLineNumbers([]string{"1"})
@@ -34,7 +34,7 @@ func TestDoCmd_SingleTask(t *testing.T) {
 
 func TestDoCmd_MultipleTask(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test toggling multiple tasks
 	indices, err := parseLineNumbers([]string{"1", "2"})
@@ -60,7 +60,7 @@ func TestDoCmd_MultipleTask(t *testing.T) {
 
 func TestDoCmd_ToggleAlreadyDone(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test toggling a task to not done
 	indices, err := parseLineNumbers([]string{"3"})
@@ -86,7 +86,7 @@ func TestDoCmd_ToggleAlreadyDone(t *testing.T) {
 
 func TestDoCmd_InvalidLineNumber(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test with invalid line number (too high)
 	indices, err := parseLineNumbers([]string{"10"})
@@ -120,7 +120,7 @@ func TestDoCmd_NegativeLineNumber(t *testing.T) {
 
 func TestDoCmd_EmptyRepository(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test toggling on empty repository
 	indices, err := parseLineNumbers([]string{"1"})

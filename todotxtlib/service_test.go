@@ -7,7 +7,7 @@ import (
 // TestService_AddTodos_SingleTask tests adding a single task
 func TestService_AddTodos_SingleTask(t *testing.T) {
 	repo, buf := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	todos, err := service.AddTodos([]string{"(A) task one"})
 
@@ -26,7 +26,7 @@ func TestService_AddTodos_SingleTask(t *testing.T) {
 // TestService_AddTodos_MultipleTasks tests adding multiple tasks
 func TestService_AddTodos_MultipleTasks(t *testing.T) {
 	repo, buf := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	todos, err := service.AddTodos([]string{
 		"(A) task one",
@@ -47,7 +47,7 @@ func TestService_AddTodos_MultipleTasks(t *testing.T) {
 // TestService_AddTodos_AutomaticSorting tests that added todos are sorted
 func TestService_AddTodos_AutomaticSorting(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add in "wrong" order
 	_, err := service.AddTodos([]string{
@@ -68,7 +68,7 @@ func TestService_AddTodos_AutomaticSorting(t *testing.T) {
 // TestService_ToggleTodos_SingleTask tests toggling a single task
 func TestService_ToggleTodos_SingleTask(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add a task
 	service.AddTodos([]string{"(A) task one"})
@@ -89,7 +89,7 @@ func TestService_ToggleTodos_SingleTask(t *testing.T) {
 // TestService_ToggleTodos_MultipleTasks tests toggling multiple tasks
 func TestService_ToggleTodos_MultipleTasks(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add tasks
 	service.AddTodos([]string{
@@ -126,7 +126,7 @@ func TestService_ToggleTodos_MultipleTasks(t *testing.T) {
 // TestService_ToggleTodos_ToggleBack tests toggling a task back to not done
 func TestService_ToggleTodos_ToggleBack(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add and toggle a task
 	service.AddTodos([]string{"(A) task one"})
@@ -143,7 +143,7 @@ func TestService_ToggleTodos_ToggleBack(t *testing.T) {
 // TestService_ToggleTodos_InvalidIndex tests toggling with an invalid index
 func TestService_ToggleTodos_InvalidIndex(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{"(A) task one"})
 
@@ -156,7 +156,7 @@ func TestService_ToggleTodos_InvalidIndex(t *testing.T) {
 // TestService_SetPriorities_SingleTask tests setting priority on a single task
 func TestService_SetPriorities_SingleTask(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add a task without priority
 	service.AddTodos([]string{"task one"})
@@ -176,7 +176,7 @@ func TestService_SetPriorities_SingleTask(t *testing.T) {
 // TestService_SetPriorities_MultipleTasks tests setting priority on multiple tasks
 func TestService_SetPriorities_MultipleTasks(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add tasks
 	service.AddTodos([]string{
@@ -203,7 +203,7 @@ func TestService_SetPriorities_MultipleTasks(t *testing.T) {
 // TestService_SetPriorities_NoSorting tests that SetPriorities doesn't sort
 func TestService_SetPriorities_NoSorting(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add tasks - they will be sorted by AddTodos
 	// After sorting: A, B, C (by priority)
@@ -233,7 +233,7 @@ func TestService_SetPriorities_NoSorting(t *testing.T) {
 // TestService_SetPriorities_InvalidIndex tests setting priority with invalid index
 func TestService_SetPriorities_InvalidIndex(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{"task one"})
 
@@ -246,7 +246,7 @@ func TestService_SetPriorities_InvalidIndex(t *testing.T) {
 // TestService_RemoveDoneTodos_EmptyList tests removing done todos from empty list
 func TestService_RemoveDoneTodos_EmptyList(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	todos, err := service.RemoveDoneTodos()
 
@@ -257,7 +257,7 @@ func TestService_RemoveDoneTodos_EmptyList(t *testing.T) {
 // TestService_RemoveDoneTodos_NoDoneTodos tests removing when no todos are done
 func TestService_RemoveDoneTodos_NoDoneTodos(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{
 		"(A) task one",
@@ -277,7 +277,7 @@ func TestService_RemoveDoneTodos_NoDoneTodos(t *testing.T) {
 // TestService_RemoveDoneTodos_SomeDone tests removing some done todos
 func TestService_RemoveDoneTodos_SomeDone(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{
 		"(A) task one",
@@ -303,7 +303,7 @@ func TestService_RemoveDoneTodos_SomeDone(t *testing.T) {
 // TestService_RemoveDoneTodos_AllDone tests removing when all todos are done
 func TestService_RemoveDoneTodos_AllDone(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{
 		"(A) task one",
@@ -327,7 +327,7 @@ func TestService_RemoveDoneTodos_AllDone(t *testing.T) {
 // TestService_SearchTodos_NoResults tests searching with no matches
 func TestService_SearchTodos_NoResults(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{
 		"(A) task one +project1",
@@ -343,7 +343,7 @@ func TestService_SearchTodos_NoResults(t *testing.T) {
 // TestService_SearchTodos_WithResults tests searching with matches
 func TestService_SearchTodos_WithResults(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{
 		"(A) task one +project1 @work",
@@ -363,7 +363,7 @@ func TestService_SearchTodos_WithResults(t *testing.T) {
 // TestService_SearchTodos_ContextSearch tests searching by context
 func TestService_SearchTodos_ContextSearch(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	service.AddTodos([]string{
 		"(A) task one @work",
@@ -383,7 +383,7 @@ func TestService_SearchTodos_ContextSearch(t *testing.T) {
 // TestService_Integration_FullWorkflow tests a complete workflow
 func TestService_Integration_FullWorkflow(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := NewTodoService(repo)
+	service := NewService(repo)
 
 	// Add some tasks
 	addedTodos, err := service.AddTodos([]string{

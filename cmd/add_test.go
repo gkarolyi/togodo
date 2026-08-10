@@ -9,7 +9,7 @@ import (
 
 func TestAddCmd_SingleTask(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test adding a single task
 	todos, err := service.AddTodos([]string{"(A) new task +project @context"})
@@ -32,7 +32,7 @@ func TestAddCmd_SingleTask(t *testing.T) {
 
 func TestAddCmd_MultipleTasks(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	todos, err := service.AddTodos([]string{
 		"(A) first task +project1 @context1",
@@ -71,7 +71,7 @@ func TestAddCmd_MultipleTasks(t *testing.T) {
 
 func TestAddCmd_EmptyArgs(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test adding with empty args (should not add anything)
 	todos, err := service.AddTodos([]string{})
@@ -94,7 +94,7 @@ func TestAddCmd_EmptyArgs(t *testing.T) {
 
 func TestAddCmd_SortingBehavior(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Add tasks in mixed priority order
 	tasks := []string{
@@ -134,7 +134,7 @@ func TestAddCmd_SortingBehavior(t *testing.T) {
 
 func TestAddCmd_MultilineString(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test adding a task that contains newlines (should be treated as one task)
 	todos, err := service.AddTodos([]string{"(A) task with\nnewline characters\nin the text"})
@@ -157,7 +157,7 @@ func TestAddCmd_MultilineString(t *testing.T) {
 
 func TestAddCmd_DuplicateTasks(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	// Test adding duplicate tasks
 	todos, err := service.AddTodos([]string{

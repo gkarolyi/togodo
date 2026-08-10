@@ -10,7 +10,7 @@ import (
 
 func TestNewRootCmd(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 	presenter := cli.NewPresenter(io.Discard)
 
 	rootCmd := NewRootCmd(service, repo, presenter)

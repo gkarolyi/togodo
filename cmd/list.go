@@ -9,7 +9,7 @@ import (
 )
 
 // NewListCmd creates a new cobra command for listing todos.
-func NewListCmd(service todotxtlib.TodoService, presenter *cli.Presenter) *cobra.Command {
+func NewListCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list [FILTER]",
 		Short: "List and filter items in your todo.txt",

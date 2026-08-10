@@ -7,7 +7,7 @@ import (
 )
 
 // NewTidyCmd creates a new cobra command for tidying up the todo list.
-func NewTidyCmd(service todotxtlib.TodoService, presenter *cli.Presenter) *cobra.Command {
+func NewTidyCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "tidy",
 		Short: "Tidy up your todo.txt by removing done tasks",

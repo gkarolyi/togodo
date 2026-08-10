@@ -2,27 +2,18 @@ package todotxtlib
 
 import "fmt"
 
-// TodoService provides high-level operations for managing todos.
-type TodoService interface {
-	AddTodos(texts []string) ([]Todo, error)
-	ToggleTodos(indices []int) ([]Todo, error)
-	SetPriorities(indices []int, priority string) ([]Todo, error)
-	RemoveDoneTodos() ([]Todo, error)
-	SearchTodos(query string) ([]Todo, error)
-}
-
-// DefaultTodoService implements TodoService using a Store.
-type DefaultTodoService struct {
+// Service provides high-level operations for managing todos.
+type Service struct {
 	store *Store
 }
 
-// NewTodoService creates a new TodoService with the given store.
-func NewTodoService(store *Store) TodoService {
-	return &DefaultTodoService{store: store}
+// NewService creates a new Service with the given store.
+func NewService(store *Store) *Service {
+	return &Service{store: store}
 }
 
 // AddTodos adds multiple todos, sorts the list, and saves. It returns the added todos.
-func (s *DefaultTodoService) AddTodos(texts []string) ([]Todo, error) {
+func (s *Service) AddTodos(texts []string) ([]Todo, error) {
 	addedTodos := make([]Todo, 0, len(texts))
 	for _, text := range texts {
 		todo, err := s.store.Add(text)
@@ -41,7 +32,7 @@ func (s *DefaultTodoService) AddTodos(texts []string) ([]Todo, error) {
 }
 
 // ToggleTodos toggles the done status of todos at the given indices (0-based). It returns the toggled todos.
-func (s *DefaultTodoService) ToggleTodos(indices []int) ([]Todo, error) {
+func (s *Service) ToggleTodos(indices []int) ([]Todo, error) {
 	toggledTodos := make([]Todo, 0, len(indices))
 	for _, index := range indices {
 		todo, err := s.store.ToggleDone(index)
@@ -60,7 +51,7 @@ func (s *DefaultTodoService) ToggleTodos(indices []int) ([]Todo, error) {
 }
 
 // SetPriorities sets the priority for todos at the given indices (0-based). It does not sort, preserving user order.
-func (s *DefaultTodoService) SetPriorities(indices []int, priority string) ([]Todo, error) {
+func (s *Service) SetPriorities(indices []int, priority string) ([]Todo, error) {
 	updatedTodos := make([]Todo, 0, len(indices))
 	for _, index := range indices {
 		todo, err := s.store.SetPriority(index, priority)
@@ -78,7 +69,7 @@ func (s *DefaultTodoService) SetPriorities(indices []int, priority string) ([]To
 }
 
 // RemoveDoneTodos removes all completed todos and returns the removed todos.
-func (s *DefaultTodoService) RemoveDoneTodos() ([]Todo, error) {
+func (s *Service) RemoveDoneTodos() ([]Todo, error) {
 	doneTodos, err := s.store.ListDone()
 	if err != nil {
 		return nil, fmt.Errorf("failed to list done todos: %w", err)
@@ -106,6 +97,6 @@ func (s *DefaultTodoService) RemoveDoneTodos() ([]Todo, error) {
 }
 
 // SearchTodos searches for todos matching the given query.
-func (s *DefaultTodoService) SearchTodos(query string) ([]Todo, error) {
+func (s *Service) SearchTodos(query string) ([]Todo, error) {
 	return s.store.Search(query)
 }

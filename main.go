@@ -48,7 +48,7 @@ func main() {
 	}
 
 	// Create service layer
-	service := todotxtlib.NewTodoService(repo)
+	service := todotxtlib.NewService(repo)
 
 	presenter := cli.NewPresenter(os.Stdout)
 

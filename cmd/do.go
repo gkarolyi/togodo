@@ -26,7 +26,7 @@ func parseLineNumbers(args []string) ([]int, error) {
 }
 
 // NewDoCmd creates a new cobra command for toggling todos.
-func NewDoCmd(service todotxtlib.TodoService, presenter *cli.Presenter) *cobra.Command {
+func NewDoCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "do [LINE NUMBER]...",
 		Short: "Toggle the done status of a todo item",
