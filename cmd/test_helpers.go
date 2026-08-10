@@ -71,8 +71,5 @@ func executeListForTest(repo *todotxtlib.Store, searchQuery string) (string, err
 	}
 
 	// Format results similar to how the list command would display them
-	formatter := cli.NewPlainFormatter()
-	formatted := formatter.FormatList(todos)
-
-	return strings.Join(formatted, "\n"), nil
+	return strings.Join(cli.PlainFormatList(todos), "\n"), nil
 }

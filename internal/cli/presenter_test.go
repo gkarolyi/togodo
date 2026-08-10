@@ -10,7 +10,6 @@ import (
 func TestPresenterPrintListWritesToWriter(t *testing.T) {
 	var buf bytes.Buffer
 	presenter := NewPresenter(&buf)
-	presenter.formatter = NewPlainFormatter()
 
 	err := presenter.PrintList([]todotxtlib.Todo{{Text: "Buy groceries"}, {Text: "Call mom"}})
 	if err != nil {

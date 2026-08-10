@@ -9,7 +9,7 @@ import (
 
 // Presenter handles formatting and outputting command results.
 type Presenter struct {
-	formatter TodoFormatter
+	formatter *LipglossFormatter
 	out       io.Writer
 }
 
