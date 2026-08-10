@@ -33,13 +33,13 @@ import (
 )
 
 // NewRootCmd creates the root command and its subcommands, injecting dependencies.
-func NewRootCmd(service todotxtlib.TodoService, repo todotxtlib.TodoRepository, presenter *cli.Presenter) *cobra.Command {
+func NewRootCmd(service todotxtlib.TodoService, store *todotxtlib.Store, presenter *cli.Presenter) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "togodo",
 		Short: "A CLI tool for managing your todo.txt",
 		Long:  `togodo is a CLI tool for managing your todo.txt file.`,
 		Run: func(cmd *cobra.Command, args []string) {
-			err := tui.Run(repo)
+			err := tui.Run(store)
 			if err != nil {
 				fmt.Println(err)
 				os.Exit(1)

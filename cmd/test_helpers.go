@@ -17,22 +17,22 @@ var testTodos = []todotxtlib.Todo{
 }
 
 // setupEmptyTestRepository creates a new Repository with an empty buffer for testing.
-func setupEmptyTestRepository(tb testing.TB) (todotxtlib.TodoRepository, *bytes.Buffer) {
+func setupEmptyTestRepository(tb testing.TB) (*todotxtlib.Store, *bytes.Buffer) {
 	var buf bytes.Buffer
-	return todotxtlib.NewRepository(nil, func(todos []todotxtlib.Todo) error {
+	return todotxtlib.NewStore(nil, func(todos []todotxtlib.Todo) error {
 		buf.Reset()
 		return todotxtlib.WriteTodos(&buf, todos)
 	}), &buf
 }
 
 // setupTestRepository creates a new Repository with pre-populated test data.
-func setupTestRepository(tb testing.TB) (todotxtlib.TodoRepository, *bytes.Buffer) {
+func setupTestRepository(tb testing.TB) (*todotxtlib.Store, *bytes.Buffer) {
 	var buf bytes.Buffer
 	if err := todotxtlib.WriteTodos(&buf, testTodos); err != nil {
 		tb.Fatalf("Failed to write test todos: %v", err)
 	}
 
-	return todotxtlib.NewRepository(testTodos, func(todos []todotxtlib.Todo) error {
+	return todotxtlib.NewStore(testTodos, func(todos []todotxtlib.Todo) error {
 		buf.Reset()
 		return todotxtlib.WriteTodos(&buf, todos)
 	}), &buf
@@ -63,7 +63,7 @@ func assertContains(tb testing.TB, text, substring string) {
 }
 
 // executeListForTest executes the list search and returns formatted output for testing
-func executeListForTest(repo todotxtlib.TodoRepository, searchQuery string) (string, error) {
+func executeListForTest(repo *todotxtlib.Store, searchQuery string) (string, error) {
 	service := todotxtlib.NewTodoService(repo)
 	todos, err := service.SearchTodos(searchQuery)
 	if err != nil {

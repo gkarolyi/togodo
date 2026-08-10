@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestNewRepository(t *testing.T) {
-	repo := NewRepository([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
+func TestNewStore(t *testing.T) {
+	repo := NewStore([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
 
 	todos, err := repo.ListAll()
 	if err != nil {
@@ -19,11 +19,11 @@ func TestNewRepository(t *testing.T) {
 	}
 }
 
-func TestNewFileRepository(t *testing.T) {
+func TestNewFileStore(t *testing.T) {
 	t.Run("creates repository for missing file", func(t *testing.T) {
-		repo, err := NewFileRepository(filepath.Join(t.TempDir(), "todo.txt"))
+		repo, err := NewFileStore(filepath.Join(t.TempDir(), "todo.txt"))
 		if err != nil {
-			t.Fatalf("NewFileRepository() error = %v, want nil", err)
+			t.Fatalf("NewFileStore() error = %v, want nil", err)
 		}
 
 		todos, err := repo.ListAll()
@@ -41,9 +41,9 @@ func TestNewFileRepository(t *testing.T) {
 			t.Fatalf("WriteTodoFile() error = %v", err)
 		}
 
-		repo, err := NewFileRepository(path)
+		repo, err := NewFileStore(path)
 		if err != nil {
-			t.Fatalf("NewFileRepository() error = %v, want nil", err)
+			t.Fatalf("NewFileStore() error = %v, want nil", err)
 		}
 
 		todos, err := repo.ListAll()
@@ -509,7 +509,7 @@ func TestRepository_ListContexts(t *testing.T) {
 func TestRepository_Save(t *testing.T) {
 	t.Run("saves todos to buffer", func(t *testing.T) {
 		var buf bytes.Buffer
-		repo := NewRepository(nil, func(todos []Todo) error {
+		repo := NewStore(nil, func(todos []Todo) error {
 			buf.Reset()
 			return WriteTodos(&buf, todos)
 		})

@@ -9,8 +9,8 @@ import (
 )
 
 // Run starts the TUI interface
-func Run(repo todotxtlib.TodoRepository) error {
-	model := initialModel(repo)
+func Run(store *todotxtlib.Store) error {
+	model := initialModel(store)
 	p := tea.NewProgram(model)
 	_, err := p.Run()
 	return err
@@ -28,9 +28,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "a", "b", "c", "d", "A", "B", "C", "D":
 				priority := strings.ToUpper(msg.String())
 				for i := range m.selected {
-					m.repository.SetPriority(i, priority)
+					m.store.SetPriority(i, priority)
 				}
-				allTodos, _ := m.repository.ListAll()
+				allTodos, _ := m.store.ListAll()
 				m.choices = allTodos
 				m.setting = false
 				return m, nil
@@ -48,8 +48,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case tea.KeyEnter:
 				if m.input.Value() != "" {
-					m.repository.Add(m.input.Value())
-					allTodos, _ := m.repository.ListAll()
+					m.store.Add(m.input.Value())
+					allTodos, _ := m.store.ListAll()
 					m.choices = allTodos
 					m.adding = false
 					m.input.Reset()
@@ -69,7 +69,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyEsc:
 				m.filtering = false
 				m.filter = ""
-				allTodos, _ := m.repository.ListAll()
+				allTodos, _ := m.store.ListAll()
 				m.choices = allTodos
 				return m, nil
 			case tea.KeyEnter:
@@ -78,7 +78,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyBackspace:
 				if len(m.filter) > 0 {
 					m.filter = m.filter[:len(m.filter)-1]
-					filteredTodos, _ := m.repository.Search(m.filter)
+					filteredTodos, _ := m.store.Search(m.filter)
 					m.choices = filteredTodos
 					if m.cursor >= len(m.choices) {
 						m.cursor = len(m.choices) - 1
@@ -90,7 +90,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			default:
 				m.filter += msg.String()
-				filteredTodos, _ := m.repository.Search(m.filter)
+				filteredTodos, _ := m.store.Search(m.filter)
 				m.choices = filteredTodos
 				if m.cursor >= len(m.choices) {
 					m.cursor = len(m.choices) - 1
@@ -127,9 +127,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		case "x":
 			for i := range m.selected {
-				m.repository.ToggleDone(i)
+				m.store.ToggleDone(i)
 			}
-			allTodos, _ := m.repository.ListAll()
+			allTodos, _ := m.store.ListAll()
 			m.choices = allTodos
 
 		case "/":

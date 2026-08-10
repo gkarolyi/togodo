@@ -16,23 +16,23 @@ func createTestTodos() []Todo {
 }
 
 // setupEmptyTestRepository creates a new Repository with an empty buffer for testing.
-func setupEmptyTestRepository(tb testing.TB) (TodoRepository, *bytes.Buffer) {
+func setupEmptyTestRepository(tb testing.TB) (*Store, *bytes.Buffer) {
 	var buf bytes.Buffer
-	return NewRepository(nil, func(todos []Todo) error {
+	return NewStore(nil, func(todos []Todo) error {
 		buf.Reset()
 		return WriteTodos(&buf, todos)
 	}), &buf
 }
 
 // setupTestRepository creates a new Repository with pre-populated test data.
-func setupTestRepository(tb testing.TB) (TodoRepository, *bytes.Buffer) {
+func setupTestRepository(tb testing.TB) (*Store, *bytes.Buffer) {
 	todos := createTestTodos()
 	var buf bytes.Buffer
 	if err := WriteTodos(&buf, todos); err != nil {
 		tb.Fatalf("Failed to write test todos: %v", err)
 	}
 
-	return NewRepository(todos, func(todos []Todo) error {
+	return NewStore(todos, func(todos []Todo) error {
 		buf.Reset()
 		return WriteTodos(&buf, todos)
 	}), &buf

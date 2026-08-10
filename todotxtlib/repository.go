@@ -6,189 +6,188 @@ import (
 	"sort"
 )
 
-// TodoRepository defines the interface for storing and manipulating Todos.
-type TodoRepository interface {
-	Add(todoText string) (Todo, error)
-	Remove(index int) (Todo, error)
-	Update(index int, todo Todo) (Todo, error)
-	ToggleDone(index int) (Todo, error)
-	SetPriority(index int, priority string) (Todo, error)
-	SetContexts(index int, contexts []string) (Todo, error)
-	SetProjects(index int, projects []string) (Todo, error)
-	AddContext(index int, context string) (Todo, error)
-	AddProject(index int, project string) (Todo, error)
-	RemoveContext(index int, context string) (Todo, error)
-	RemoveProject(index int, project string) (Todo, error)
-	Filter(filter Filter) ([]Todo, error)
-	Search(query string) ([]Todo, error)
-	Sort(sort Sort)
-	SortDefault()
-	ListAll() ([]Todo, error)
-	ListTodos() ([]Todo, error)
-	ListDone() ([]Todo, error)
-	ListProjects() ([]string, error)
-	ListContexts() ([]string, error)
-	Save() error
-	WriteToString() (string, error)
-}
-
-// FileRepository handles storing and manipulating Todos.
-type FileRepository struct {
+// Store holds todos and knows how to save them.
+type Store struct {
 	todos []Todo
 	save  func([]Todo) error
 }
 
-// NewRepository creates a repository with pre-loaded todos and an optional save function.
-func NewRepository(todos []Todo, save func([]Todo) error) TodoRepository {
-	return &FileRepository{todos: append([]Todo(nil), todos...), save: save}
+// NewStore creates a store with pre-loaded todos and an optional save function.
+func NewStore(todos []Todo, save func([]Todo) error) *Store {
+	return &Store{todos: append([]Todo(nil), todos...), save: save}
 }
 
-// NewFileRepository creates a repository backed by a todo.txt file.
-func NewFileRepository(path string) (TodoRepository, error) {
+// NewFileStore creates a store backed by a todo.txt file.
+func NewFileStore(path string) (*Store, error) {
 	todos, err := ReadTodoFile(path)
 	if err != nil {
 		return nil, err
 	}
 
-	return NewRepository(todos, func(todos []Todo) error {
+	return NewStore(todos, func(todos []Todo) error {
 		return WriteTodoFile(path, todos)
 	}), nil
 }
 
-// Add adds a todo to the repository
-func (r *FileRepository) Add(todoText string) (Todo, error) {
+func (s *Store) get(index int) (*Todo, error) {
+	if index < 0 || index >= len(s.todos) {
+		return nil, fmt.Errorf("index out of bounds")
+	}
+	return &s.todos[index], nil
+}
+
+// Add adds a todo to the store.
+func (s *Store) Add(todoText string) (Todo, error) {
 	newTodo := NewTodo(todoText)
-	r.todos = append(r.todos, newTodo)
+	s.todos = append(s.todos, newTodo)
 	return newTodo, nil
 }
 
-// Remove removes a todo from the repository
-func (r *FileRepository) Remove(index int) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// Remove removes a todo from the store.
+func (s *Store) Remove(index int) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	todo := r.todos[index]
-	r.todos = append(r.todos[:index], r.todos[index+1:]...)
+
+	removed := *todo
+	s.todos = append(s.todos[:index], s.todos[index+1:]...)
+	return removed, nil
+}
+
+// Update updates a todo in the store.
+func (s *Store) Update(index int, todo Todo) (Todo, error) {
+	current, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
+	}
+
+	*current = todo
 	return todo, nil
 }
 
-// Update updates a todo in the repository
-func (r *FileRepository) Update(index int, todo Todo) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// ToggleDone toggles the done status of a todo.
+func (s *Store) ToggleDone(index int) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index] = todo
-	return todo, nil
+
+	todo.ToggleDone()
+	return *todo, nil
 }
 
-// ToggleDone toggles the done status of a todo
-func (r *FileRepository) ToggleDone(index int) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// SetPriority sets the priority of a todo.
+func (s *Store) SetPriority(index int, priority string) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index].ToggleDone()
-	return r.todos[index], nil
+
+	todo.SetPriority(priority)
+	return *todo, nil
 }
 
-// SetPriority sets the priority of a todo
-func (r *FileRepository) SetPriority(index int, priority string) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// SetContexts sets the contexts of a todo.
+func (s *Store) SetContexts(index int, contexts []string) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index].SetPriority(priority)
-	return r.todos[index], nil
+
+	todo.SetContexts(contexts)
+	return *todo, nil
 }
 
-// SetContexts sets the contexts of a todo
-func (r *FileRepository) SetContexts(index int, contexts []string) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// SetProjects sets the projects of a todo.
+func (s *Store) SetProjects(index int, projects []string) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index].SetContexts(contexts)
-	return r.todos[index], nil
+
+	todo.SetProjects(projects)
+	return *todo, nil
 }
 
-// SetProjects sets the projects of a todo
-func (r *FileRepository) SetProjects(index int, projects []string) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// AddContext adds a context to a todo if it doesn't already exist.
+func (s *Store) AddContext(index int, context string) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index].SetProjects(projects)
-	return r.todos[index], nil
+
+	todo.AddContext(context)
+	return *todo, nil
 }
 
-// AddContext adds a context to a todo if it doesn't already exist
-func (r *FileRepository) AddContext(index int, context string) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// AddProject adds a project to a todo if it doesn't already exist.
+func (s *Store) AddProject(index int, project string) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index].AddContext(context)
-	return r.todos[index], nil
+
+	todo.AddProject(project)
+	return *todo, nil
 }
 
-// AddProject adds a project to a todo if it doesn't already exist
-func (r *FileRepository) AddProject(index int, project string) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// RemoveContext removes a context from a todo.
+func (s *Store) RemoveContext(index int, context string) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index].AddProject(project)
-	return r.todos[index], nil
+
+	todo.RemoveContext(context)
+	return *todo, nil
 }
 
-// RemoveContext removes a context from a todo
-func (r *FileRepository) RemoveContext(index int, context string) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
+// RemoveProject removes a project from a todo.
+func (s *Store) RemoveProject(index int, project string) (Todo, error) {
+	todo, err := s.get(index)
+	if err != nil {
+		return Todo{}, err
 	}
-	r.todos[index].RemoveContext(context)
-	return r.todos[index], nil
+
+	todo.RemoveProject(project)
+	return *todo, nil
 }
 
-// RemoveProject removes a project from a todo
-func (r *FileRepository) RemoveProject(index int, project string) (Todo, error) {
-	if index < 0 || index >= len(r.todos) {
-		return Todo{}, fmt.Errorf("index out of bounds")
-	}
-	r.todos[index].RemoveProject(project)
-	return r.todos[index], nil
+// Filter returns todos that match all the specified criteria.
+func (s *Store) Filter(filter Filter) ([]Todo, error) {
+	return filter.Apply(s.todos), nil
 }
 
-// Filter returns todos that match all the specified criteria
-func (r FileRepository) Filter(filter Filter) ([]Todo, error) {
-	return filter.Apply(r.todos), nil
-}
-
-// Search returns todos that match the search query.
-// If the query is empty, it returns all todos.
-func (r FileRepository) Search(query string) ([]Todo, error) {
+// Search returns todos that match the search query. If the query is empty, it returns all todos.
+func (s *Store) Search(query string) ([]Todo, error) {
 	if query == "" {
-		return r.ListAll()
+		return s.ListAll()
 	}
 
 	filter := Filter{Text: query}
-	return filter.Apply(r.todos), nil
+	return filter.Apply(s.todos), nil
 }
 
-// Sort sorts the todos in the repository according to the specified criteria
-func (r *FileRepository) Sort(sort Sort) {
-	sort.Apply(r.todos)
+// Sort sorts the todos in the store according to the specified criteria.
+func (s *Store) Sort(sort Sort) {
+	sort.Apply(s.todos)
 }
 
-// SortDefault sorts the todos in the repository in default order, with done todos at the bottom.
-func (r *FileRepository) SortDefault() {
-	sort := NewDefaultSort()
-	sort.Apply(r.todos)
+// SortDefault sorts the todos in the store in default order, with done todos at the bottom.
+func (s *Store) SortDefault() {
+	NewDefaultSort().Apply(s.todos)
 }
 
-// ListAll returns all todos
-func (r FileRepository) ListAll() ([]Todo, error) {
-	return r.todos, nil
+// ListAll returns all todos.
+func (s *Store) ListAll() ([]Todo, error) {
+	return s.todos, nil
 }
 
-// ListTodos returns all todos that are not done
-func (r FileRepository) ListTodos() ([]Todo, error) {
+// ListTodos returns all todos that are not done.
+func (s *Store) ListTodos() ([]Todo, error) {
 	notDone := []Todo{}
-	for _, todo := range r.todos {
+	for _, todo := range s.todos {
 		if !todo.Done {
 			notDone = append(notDone, todo)
 		}
@@ -196,10 +195,10 @@ func (r FileRepository) ListTodos() ([]Todo, error) {
 	return notDone, nil
 }
 
-// ListDone returns all done todos
-func (r FileRepository) ListDone() ([]Todo, error) {
+// ListDone returns all done todos.
+func (s *Store) ListDone() ([]Todo, error) {
 	done := []Todo{}
-	for _, todo := range r.todos {
+	for _, todo := range s.todos {
 		if todo.Done {
 			done = append(done, todo)
 		}
@@ -207,10 +206,10 @@ func (r FileRepository) ListDone() ([]Todo, error) {
 	return done, nil
 }
 
-// ListProjects returns all unique projects sorted alphabetically
-func (r FileRepository) ListProjects() ([]string, error) {
+// ListProjects returns all unique projects sorted alphabetically.
+func (s *Store) ListProjects() ([]string, error) {
 	projectMap := make(map[string]struct{})
-	for _, todo := range r.todos {
+	for _, todo := range s.todos {
 		for _, project := range todo.Projects {
 			projectMap[project] = struct{}{}
 		}
@@ -225,10 +224,10 @@ func (r FileRepository) ListProjects() ([]string, error) {
 	return projects, nil
 }
 
-// ListContexts returns all unique contexts sorted alphabetically
-func (r FileRepository) ListContexts() ([]string, error) {
+// ListContexts returns all unique contexts sorted alphabetically.
+func (s *Store) ListContexts() ([]string, error) {
 	contextMap := make(map[string]struct{})
-	for _, todo := range r.todos {
+	for _, todo := range s.todos {
 		for _, context := range todo.Contexts {
 			contextMap[context] = struct{}{}
 		}
@@ -244,17 +243,17 @@ func (r FileRepository) ListContexts() ([]string, error) {
 }
 
 // Save saves the todos using the configured save function.
-func (r *FileRepository) Save() error {
-	if r.save == nil {
+func (s *Store) Save() error {
+	if s.save == nil {
 		return nil
 	}
-	return r.save(r.todos)
+	return s.save(s.todos)
 }
 
 // WriteToString returns the todos as a string representation.
-func (r *FileRepository) WriteToString() (string, error) {
+func (s *Store) WriteToString() (string, error) {
 	var buffer bytes.Buffer
-	if err := WriteTodos(&buffer, r.todos); err != nil {
+	if err := WriteTodos(&buffer, s.todos); err != nil {
 		return "", err
 	}
 	return buffer.String(), nil

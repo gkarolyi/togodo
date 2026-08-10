@@ -42,7 +42,7 @@ func main() {
 	}
 
 	todoTxtPath := config.GetTodoTxtPath()
-	repo, err := todotxtlib.NewFileRepository(todoTxtPath)
+	repo, err := todotxtlib.NewFileStore(todoTxtPath)
 	if err != nil {
 		log.Fatalf("Failed to create repository: %v", err)
 	}
