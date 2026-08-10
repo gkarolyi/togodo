@@ -8,11 +8,6 @@ import (
 	"github.com/spf13/viper"
 )
 
-// Config holds the application configuration
-type Config struct {
-	TodoTxtPath string `mapstructure:"todo_txt_path"`
-}
-
 // InitConfig initializes Viper configuration
 func InitConfig() error {
 	// Set config name and type
