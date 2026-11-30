@@ -34,16 +34,17 @@ func (m model) View() tea.View {
 		if m.cursor == i {
 			cursor = ">"
 		}
-		mainView += fmt.Sprintf("%s ", cursor)
-		mainView += formatTodo(choice) + "\n"
+		selection := " "
+		if _, selected := m.selected[i]; selected {
+			selection = "*"
+		}
+		mainView += cursor + selection + " "
+		mainView += formatTodo(choice.Todo) + "\n"
 	}
 
 	mainView += "\nx: toggle | p: set priority | /: filter | a: add | q: quit\n"
 	if m.mutationErr != nil {
 		mainView += fmt.Sprintf("\n%v\n", m.mutationErr)
-	}
-	if m.saveErr != nil {
-		mainView += fmt.Sprintf("\nCould not save changes to disk: %v\n", m.saveErr)
 	}
 
 	// If we're setting priority, show the priority overlay

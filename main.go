@@ -23,36 +23,15 @@ package main
 
 import (
 	"context"
-	"fmt"
-	"log"
 	"os"
 
 	"charm.land/fang/v2"
 	"github.com/gkarolyi/togodo/cmd"
 	"github.com/gkarolyi/togodo/internal/cli"
-	"github.com/gkarolyi/togodo/internal/config"
-	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
 func main() {
-	err := config.InitConfig()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error initializing config: %v\n", err)
-		os.Exit(1)
-	}
-
-	todoTxtPath := config.GetTodoTxtPath()
-	store, err := todotxtlib.NewFileStore(todoTxtPath)
-	if err != nil {
-		log.Fatalf("Failed to create store: %v", err)
-	}
-
-	// Create service layer
-	service := todotxtlib.NewService(store)
-
-	presenter := cli.NewPresenter(os.Stdout)
-
-	rootCmd := cmd.NewRootCmd(service, store, presenter)
+	rootCmd := cmd.NewRootCmd(cli.NewPresenter(os.Stdout))
 
 	if err := fang.Execute(context.Background(), rootCmd); err != nil {
 		os.Exit(1)

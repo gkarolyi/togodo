@@ -17,7 +17,7 @@ func TestUpdateDisplaysSaveErrors(t *testing.T) {
 			store := todotxtlib.NewStore([]todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")}, func([]todotxtlib.Todo) error {
 				return saveErr
 			})
-			m := initialModel(store)
+			m := initialModel(todotxtlib.NewService(store))
 			m.selected[0] = struct{}{}
 			key := tea.KeyPressMsg{Code: 'x', Text: "x"}
 			switch action {
@@ -31,13 +31,16 @@ func TestUpdateDisplaysSaveErrors(t *testing.T) {
 			}
 
 			updated, _ := m.Update(key)
-			if !strings.Contains(updated.View().Content, "Could not save changes to disk: disk full") {
+			if !strings.Contains(updated.View().Content, "failed to save todos: disk full") {
 				t.Fatalf("View() did not display the save error: %q", updated.View().Content)
+			}
+			if got := store.WriteToString(); got != "Buy milk\n" {
+				t.Fatalf("failed save changed the store to %q", got)
 			}
 
 			saveErr = nil
 			updated, _ = updated.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
-			if strings.Contains(updated.View().Content, "Could not save changes to disk") {
+			if strings.Contains(updated.View().Content, "failed to save todos") {
 				t.Fatalf("View() still displays the error after a successful save: %q", updated.View().Content)
 			}
 		})
@@ -56,7 +59,7 @@ func TestUpdateReportsInvalidSelections(t *testing.T) {
 		t.Run(tc.action, func(t *testing.T) {
 			var buf bytes.Buffer
 			store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
-			m := initialModel(store)
+			m := initialModel(todotxtlib.NewService(store))
 			m.selected[1] = struct{}{}
 			m.setting = tc.key == 'a'
 			key := tea.KeyPressMsg{Code: tc.key, Text: string(tc.key)}
@@ -77,6 +80,13 @@ func TestUpdateReportsInvalidSelections(t *testing.T) {
 			if !strings.Contains(updated.View().Content, wantError) {
 				t.Fatalf("View() did not display the error for the invalid selection: %q", updated.View().Content)
 			}
+			if *saves != 0 {
+				t.Fatalf("saved %d times for an invalid batch", *saves)
+			}
+			m = updated.(model)
+			delete(m.selected, 1)
+			m.setting = tc.key == 'a'
+			m.Update(key)
 			assertSaved(t, saves, buf.String(), tc.saved)
 		})
 	}
@@ -86,7 +96,7 @@ func TestUpdateToggleSavesStore(t *testing.T) {
 	var buf bytes.Buffer
 	store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
 
-	m := initialModel(store)
+	m := initialModel(todotxtlib.NewService(store))
 	m.selected[0] = struct{}{}
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
@@ -95,11 +105,31 @@ func TestUpdateToggleSavesStore(t *testing.T) {
 	assertSaved(t, saves, buf.String(), "x Buy milk\n")
 }
 
+func TestUpdateToggleTargetsFilteredTodo(t *testing.T) {
+	var buf bytes.Buffer
+	store, saves := savingStore(&buf, []todotxtlib.Todo{
+		todotxtlib.NewTodo("Buy milk"),
+		todotxtlib.NewTodo("Buy eggs"),
+	})
+	m := initialModel(todotxtlib.NewService(store))
+	m.filter = "eggs"
+	m.refreshFilter()
+
+	selected, _ := m.Update(tea.KeyPressMsg{Code: tea.KeySpace})
+	updated, _ := selected.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+
+	assertSaved(t, saves, buf.String(), "Buy milk\nx Buy eggs\n")
+	got := updated.(model)
+	if len(got.selected) != 0 || len(got.choices) != 1 || got.choices[0].Text != "x Buy eggs" {
+		t.Fatalf("unexpected filtered view after toggle: choices=%v, selected=%v", got.choices, got.selected)
+	}
+}
+
 func TestUpdateAddSavesStore(t *testing.T) {
 	var buf bytes.Buffer
 	store, saves := savingStore(&buf, nil)
 
-	m := initialModel(store)
+	m := initialModel(todotxtlib.NewService(store))
 	m.adding = true
 	m.input.SetValue("Buy milk")
 
@@ -113,7 +143,7 @@ func TestUpdateSetPrioritySavesStore(t *testing.T) {
 	var buf bytes.Buffer
 	store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
 
-	m := initialModel(store)
+	m := initialModel(todotxtlib.NewService(store))
 	m.setting = true
 	m.selected[0] = struct{}{}
 

@@ -36,6 +36,16 @@ func (p *Presenter) PrintList(todos []todotxtlib.Todo) error {
 	return nil
 }
 
+// PrintSearchResults prints matching todos with their original line numbers.
+func (p *Presenter) PrintSearchResults(results []todotxtlib.SearchResult) error {
+	for _, result := range results {
+		if err := p.WriteLine(p.formatter.formatNumbered(result.Todo, result.Index+1)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // WriteLine writes a single line to the output.
 func (p *Presenter) WriteLine(line string) error {
 	_, err := fmt.Fprintln(p.out, line)

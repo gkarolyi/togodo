@@ -38,9 +38,11 @@ func InitConfig() error {
 
 // GetTodoTxtPath returns the configured todo.txt file path
 func GetTodoTxtPath() string {
-	path := viper.GetString("todo_txt_path")
+	return ExpandHome(viper.GetString("todo_txt_path"))
+}
 
-	// Expand tilde to home directory if needed
+// ExpandHome expands a leading ~/ in a path.
+func ExpandHome(path string) string {
 	if len(path) > 1 && path[0] == '~' && path[1] == '/' {
 		homeDir, err := os.UserHomeDir()
 		if err == nil {
@@ -49,9 +51,4 @@ func GetTodoTxtPath() string {
 	}
 
 	return path
-}
-
-// SetTodoTxtPath sets the todo.txt file path in the configuration
-func SetTodoTxtPath(path string) {
-	viper.Set("todo_txt_path", path)
 }

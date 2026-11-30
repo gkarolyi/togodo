@@ -23,7 +23,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/gkarolyi/togodo/internal/cli"
 	"github.com/gkarolyi/togodo/internal/config"
@@ -32,46 +31,48 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// NewRootCmd creates the root command and its subcommands, injecting dependencies.
-func NewRootCmd(service *todotxtlib.Service, store *todotxtlib.Store, presenter *cli.Presenter) *cobra.Command {
+// NewRootCmd creates the root command and its subcommands.
+func NewRootCmd(presenter *cli.Presenter) *cobra.Command {
+	var service todotxtlib.Service
+	configCmd := NewConfigCmd(presenter)
 	rootCmd := &cobra.Command{
 		Use:   "togodo",
 		Short: "A CLI tool for managing your todo.txt",
 		Long:  `togodo is a CLI tool for managing your todo.txt file.`,
-		Run: func(cmd *cobra.Command, args []string) {
-			err := tui.Run(store)
-			if err != nil {
-				fmt.Println(err)
-				os.Exit(1)
-			}
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return tui.Run(&service)
 		},
 	}
 
-	cobra.OnInitialize(initConfig)
-	rootCmd.PersistentFlags().StringP("file", "f", "", "Specify the todo.txt file to use")
-
-	// Set up persistent pre-run to handle --file flag globally
-	rootCmd.PersistentPreRun = func(cmd *cobra.Command, args []string) {
-		if file, _ := cmd.Flags().GetString("file"); file != "" {
-			config.SetTodoTxtPath(file)
+	var file string
+	rootCmd.PersistentFlags().StringVarP(&file, "file", "f", "", "Specify the todo.txt file to use")
+	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		if err := config.InitConfig(); err != nil {
+			return fmt.Errorf("initialize config: %w", err)
 		}
+		if cmd == configCmd {
+			return nil
+		}
+		path := config.GetTodoTxtPath()
+		if file != "" {
+			path = config.ExpandHome(file)
+		}
+		store, err := todotxtlib.NewFileStore(path)
+		if err != nil {
+			return fmt.Errorf("open todo file %q: %w", path, err)
+		}
+		service = *todotxtlib.NewService(store)
+		return nil
 	}
 
-	// Add subcommands
-	rootCmd.AddCommand(NewAddCmd(service, presenter))
-	rootCmd.AddCommand(NewDoCmd(service, presenter))
-	rootCmd.AddCommand(NewListCmd(service, presenter))
-	rootCmd.AddCommand(NewPriCmd(service, presenter))
-	rootCmd.AddCommand(NewTidyCmd(service, presenter))
-	rootCmd.AddCommand(NewConfigCmd(presenter))
+	rootCmd.AddCommand(
+		NewAddCmd(&service, presenter),
+		NewDoCmd(&service, presenter),
+		NewListCmd(&service, presenter),
+		NewPriCmd(&service, presenter),
+		NewTidyCmd(&service, presenter),
+		configCmd,
+	)
 
 	return rootCmd
-}
-
-// initConfig reads in config file and ENV variables.
-func initConfig() {
-	if err := config.InitConfig(); err != nil {
-		fmt.Fprintf(os.Stderr, "Error initializing config: %v\n", err)
-		os.Exit(1)
-	}
 }

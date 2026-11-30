@@ -324,6 +324,22 @@ func TestService_RemoveDoneTodos_AllDone(t *testing.T) {
 	assertTodoCount(t, allTodos, 0)
 }
 
+func TestServiceToggleRejectsEntireInvalidBatch(t *testing.T) {
+	saves := 0
+	store := NewStore([]Todo{NewTodo("Buy milk")}, func([]Todo) error {
+		saves++
+		return nil
+	})
+
+	_, err := NewService(store).ToggleTodos([]int{0, 1})
+	if err == nil {
+		t.Fatal("ToggleTodos accepted an out-of-bounds index")
+	}
+	if saves != 0 || store.ListAll()[0].Done {
+		t.Fatalf("invalid batch changed the store or saved: todos=%v, saves=%d", store.ListAll(), saves)
+	}
+}
+
 // TestService_SearchTodos_NoResults tests searching with no matches
 func TestService_SearchTodos_NoResults(t *testing.T) {
 	store, _ := setupEmptyTestStore(t)
@@ -335,7 +351,9 @@ func TestService_SearchTodos_NoResults(t *testing.T) {
 	})
 
 	todos := service.SearchTodos("+project3")
-	assertTodoCount(t, todos, 0)
+	if len(todos) != 0 {
+		t.Fatalf("got %d matches, want 0", len(todos))
+	}
 }
 
 // TestService_SearchTodos_WithResults tests searching with matches
@@ -351,7 +369,9 @@ func TestService_SearchTodos_WithResults(t *testing.T) {
 
 	// Search for project1
 	todos := service.SearchTodos("+project1")
-	assertTodoCount(t, todos, 2)
+	if len(todos) != 2 {
+		t.Fatalf("got %d matches, want 2", len(todos))
+	}
 	assertContains(t, todos[0].Text, "+project1")
 	assertContains(t, todos[1].Text, "+project1")
 }
@@ -369,7 +389,9 @@ func TestService_SearchTodos_ContextSearch(t *testing.T) {
 
 	// Search for @work
 	todos := service.SearchTodos("@work")
-	assertTodoCount(t, todos, 2)
+	if len(todos) != 2 {
+		t.Fatalf("got %d matches, want 2", len(todos))
+	}
 	assertContains(t, todos[0].Text, "@work")
 	assertContains(t, todos[1].Text, "@work")
 }
@@ -402,7 +424,9 @@ func TestService_Integration_FullWorkflow(t *testing.T) {
 
 	// Search for project
 	searchTodos := service.SearchTodos("+project")
-	assertTodoCount(t, searchTodos, 2)
+	if len(searchTodos) != 2 {
+		t.Fatalf("got %d matches, want 2", len(searchTodos))
+	}
 
 	// Remove done todos
 	removedTodos, err := service.RemoveDoneTodos()

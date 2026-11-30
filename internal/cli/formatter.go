@@ -80,10 +80,13 @@ func (f *LipglossFormatter) Format(todo todotxtlib.Todo) string {
 func (f *LipglossFormatter) FormatList(todos []todotxtlib.Todo) []string {
 	formatted := make([]string, len(todos))
 	for i, todo := range todos {
-		lineNumber := fmt.Sprintf("%3d ", i+1)
-		formatted[i] = f.lineNumberStyle.Render(lineNumber) + f.Format(todo)
+		formatted[i] = f.formatNumbered(todo, i+1)
 	}
 	return formatted
+}
+
+func (f *LipglossFormatter) formatNumbered(todo todotxtlib.Todo, line int) string {
+	return f.lineNumberStyle.Render(fmt.Sprintf("%3d ", line)) + f.Format(todo)
 }
 
 func PlainFormat(todo todotxtlib.Todo) string {

@@ -14,11 +14,10 @@ var (
 )
 
 type model struct {
-	choices     []todotxtlib.Todo
+	choices     []todotxtlib.SearchResult
 	cursor      int
 	selected    map[int]struct{}
-	store       *todotxtlib.Store
-	saveErr     error
+	service     *todotxtlib.Service
 	mutationErr error
 
 	filtering bool
@@ -28,15 +27,15 @@ type model struct {
 	setting   bool
 }
 
-func initialModel(store *todotxtlib.Store) model {
+func initialModel(service *todotxtlib.Service) model {
 	input := textinput.New()
 	input.Placeholder = "Enter new todo item..."
 	input.CharLimit = 150
 	input.SetWidth(50)
 
-	choices := store.ListAll()
+	choices := service.SearchTodos("")
 	return model{
-		store:    store,
+		service:  service,
 		choices:  choices,
 		selected: make(map[int]struct{}),
 		input:    input,

@@ -13,7 +13,7 @@ func NewListCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Co
 	return &cobra.Command{
 		Use:   "list [FILTER]",
 		Short: "List and filter items in your todo.txt",
-		Long: `Lists tasks sorted in order of priority, with done items at the bottom of the list. Tasks can optionally be filtered
+		Long: `Lists tasks in file order. Tasks can optionally be filtered
 by passing an optional [FILTER] argument. If no filter is passed, list shows all items in your todo.txt file. Tasks are shown
 with a line number to allow you to easily refer to them. For example:
 
@@ -32,7 +32,7 @@ togodo list '@work'
 			todos := service.SearchTodos(searchQuery)
 
 			// Presentation logic - handled by presenter
-			return presenter.PrintList(todos)
+			return presenter.PrintSearchResults(todos)
 		},
 	}
 }

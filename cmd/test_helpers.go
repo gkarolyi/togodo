@@ -63,10 +63,18 @@ func assertContains(tb testing.TB, text, substring string) {
 }
 
 // executeListForTest executes the list search and returns formatted output for testing
-func executeListForTest(store *todotxtlib.Store, searchQuery string) string {
+func executeListForTest(t testing.TB, store *todotxtlib.Store, searchQuery string) string {
+	t.Helper()
 	service := todotxtlib.NewService(store)
-	todos := service.SearchTodos(searchQuery)
-
-	// Format results similar to how the list command would display them
-	return strings.Join(cli.PlainFormatList(todos), "\n")
+	var out bytes.Buffer
+	command := NewListCmd(service, cli.NewPresenter(&out))
+	if searchQuery != "" {
+		command.SetArgs([]string{searchQuery})
+	} else {
+		command.SetArgs([]string{})
+	}
+	if err := command.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSuffix(out.String(), "\n")
 }

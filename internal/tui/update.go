@@ -1,9 +1,9 @@
 package tui
 
 import (
-	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,15 +12,17 @@ import (
 )
 
 // Run starts the TUI interface
-func Run(store *todotxtlib.Store) error {
-	model := initialModel(store)
+func Run(service *todotxtlib.Service) error {
 	var options []tea.ProgramOption
 	if term.IsTerminal(os.Stdin.Fd()) {
 		options = append(options, tea.WithInput(os.Stdin))
 	}
-	p := tea.NewProgram(model, options...)
-	_, err := p.Run()
+	_, err := newProgram(service, options...).Run()
 	return err
+}
+
+func newProgram(service *todotxtlib.Service, options ...tea.ProgramOption) *tea.Program {
+	return tea.NewProgram(initialModel(service), options...)
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -38,8 +40,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case "a", "b", "c", "d", "A", "B", "C", "D":
 				priority := strings.ToUpper(key)
-				m.updateSelected("set priority", func(i int) (todotxtlib.Todo, error) {
-					return m.store.SetPriority(i, priority)
+				m.updateSelected("set priority", func(indices []int) ([]todotxtlib.Todo, error) {
+					return m.service.SetPriorities(indices, priority)
 				})
 				m.setting = false
 				return m, nil
@@ -57,10 +59,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case tea.KeyEnter:
 				if m.input.Value() != "" {
-					m.store.Add(m.input.Value())
-					m.mutationErr = nil
-					m.saveErr = m.store.Save()
-					m.choices = m.store.ListAll()
+					_, err := m.service.AddTodos([]string{m.input.Value()})
+					m.finishMutation(err)
 					m.adding = false
 					m.input.Reset()
 					m.input.Blur()
@@ -79,7 +79,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyEsc:
 				m.filtering = false
 				m.filter = ""
-				m.choices = m.store.ListAll()
+				m.refreshFilter()
 				return m, nil
 			case tea.KeyEnter:
 				m.filtering = false
@@ -113,6 +113,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case " ":
+			if len(m.choices) == 0 {
+				return m, nil
+			}
 			_, ok := m.selected[m.cursor]
 			if ok {
 				delete(m.selected, m.cursor)
@@ -121,12 +124,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case "x":
-			m.updateSelected("toggle completion", m.store.ToggleDone)
+			m.updateSelected("toggle completion", m.service.ToggleTodos)
 
 		case "/":
 			if !m.adding {
 				m.filtering = true
 				m.filter = ""
+				m.refreshFilter()
 				return m, nil
 			}
 
@@ -161,22 +165,32 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *model) refreshFilter() {
-	m.choices = m.store.Search(m.filter)
+	m.choices = m.service.SearchTodos(m.filter)
+	clear(m.selected)
 	m.cursor = max(0, min(m.cursor, len(m.choices)-1))
 }
 
-func (m *model) updateSelected(action string, mutate func(int) (todotxtlib.Todo, error)) {
-	m.mutationErr = nil
-	changed := false
-	for i := range m.selected {
-		if _, err := mutate(i); err != nil {
-			m.mutationErr = errors.Join(m.mutationErr, fmt.Errorf("could not %s for item %d: %w", action, i+1, err))
-			continue
+func (m *model) updateSelected(action string, mutate func([]int) ([]todotxtlib.Todo, error)) {
+	if len(m.selected) == 0 {
+		return
+	}
+
+	indices := make([]int, 0, len(m.selected))
+	for row := range m.selected {
+		if row < 0 || row >= len(m.choices) {
+			m.mutationErr = fmt.Errorf("could not %s for item %d: index out of bounds", action, row+1)
+			return
 		}
-		changed = true
+		indices = append(indices, m.choices[row].Index)
 	}
-	if changed {
-		m.saveErr = m.store.Save()
+	slices.Sort(indices)
+	_, err := mutate(indices)
+	m.finishMutation(err)
+}
+
+func (m *model) finishMutation(err error) {
+	m.mutationErr = err
+	if err == nil {
+		m.refreshFilter()
 	}
-	m.choices = m.store.ListAll()
 }
