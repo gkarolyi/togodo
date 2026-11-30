@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
@@ -19,7 +20,7 @@ var (
 	priorityCStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#0FFF95"))
 )
 
-func (m model) View() string {
+func (m model) View() tea.View {
 	// First build the main view
 	var mainView string
 	if m.filtering {
@@ -61,13 +62,13 @@ func (m model) View() string {
 			Border(lipgloss.RoundedBorder()).
 			Render(popup)
 
-		return lipgloss.Place(
+		return tea.NewView(lipgloss.Place(
 			lipgloss.Width(mainView),
 			lipgloss.Height(mainView),
 			lipgloss.Center,
 			lipgloss.Center,
 			overlay,
-		)
+		))
 	}
 
 	// If we're adding, overlay the popup on top
@@ -97,16 +98,16 @@ func (m model) View() string {
 			Border(lipgloss.RoundedBorder()).
 			Render(popup)
 
-		return lipgloss.Place(
+		return tea.NewView(lipgloss.Place(
 			lipgloss.Width(mainView),
 			lipgloss.Height(mainView),
 			lipgloss.Center,
 			lipgloss.Center,
 			overlay,
-		)
+		))
 	}
 
-	return mainView
+	return tea.NewView(mainView)
 }
 
 // formatTodo formats a single todo item for display in the TUI

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
@@ -19,26 +19,26 @@ func TestUpdateDisplaysSaveErrors(t *testing.T) {
 			})
 			m := initialModel(store)
 			m.selected[0] = struct{}{}
-			key := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}}
+			key := tea.KeyPressMsg{Code: 'x', Text: "x"}
 			switch action {
 			case "add":
 				m.adding = true
 				m.input.SetValue("Buy eggs")
-				key = tea.KeyMsg{Type: tea.KeyEnter}
+				key = tea.KeyPressMsg{Code: tea.KeyEnter}
 			case "priority":
 				m.setting = true
-				key = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}}
+				key = tea.KeyPressMsg{Code: 'a', Text: "a"}
 			}
 
 			updated, _ := m.Update(key)
-			if !strings.Contains(updated.View(), "Could not save changes to disk: disk full") {
-				t.Fatalf("View() did not display the save error: %q", updated.View())
+			if !strings.Contains(updated.View().Content, "Could not save changes to disk: disk full") {
+				t.Fatalf("View() did not display the save error: %q", updated.View().Content)
 			}
 
 			saveErr = nil
-			updated, _ = updated.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
-			if strings.Contains(updated.View(), "Could not save changes to disk") {
-				t.Fatalf("View() still displays the error after a successful save: %q", updated.View())
+			updated, _ = updated.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+			if strings.Contains(updated.View().Content, "Could not save changes to disk") {
+				t.Fatalf("View() still displays the error after a successful save: %q", updated.View().Content)
 			}
 		})
 	}
@@ -59,12 +59,12 @@ func TestUpdateReportsInvalidSelections(t *testing.T) {
 			m := initialModel(store)
 			m.selected[1] = struct{}{}
 			m.setting = tc.key == 'a'
-			key := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{tc.key}}
+			key := tea.KeyPressMsg{Code: tc.key, Text: string(tc.key)}
 
 			updated, _ := m.Update(key)
 			wantError := "could not " + tc.action + " for item 2: index out of bounds"
-			if !strings.Contains(updated.View(), wantError) {
-				t.Fatalf("View() did not display the mutation error: %q", updated.View())
+			if !strings.Contains(updated.View().Content, wantError) {
+				t.Fatalf("View() did not display the mutation error: %q", updated.View().Content)
 			}
 			if *saves != 0 {
 				t.Fatalf("Update() saved %d times with no valid selection, want 0", *saves)
@@ -74,8 +74,8 @@ func TestUpdateReportsInvalidSelections(t *testing.T) {
 			m.setting = tc.key == 'a'
 			m.selected[0] = struct{}{}
 			updated, _ = m.Update(key)
-			if !strings.Contains(updated.View(), wantError) {
-				t.Fatalf("View() did not display the error for the invalid selection: %q", updated.View())
+			if !strings.Contains(updated.View().Content, wantError) {
+				t.Fatalf("View() did not display the error for the invalid selection: %q", updated.View().Content)
 			}
 			assertSaved(t, saves, buf.String(), tc.saved)
 		})
@@ -89,7 +89,7 @@ func TestUpdateToggleSavesStore(t *testing.T) {
 	m := initialModel(store)
 	m.selected[0] = struct{}{}
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
 	_ = updated
 
 	assertSaved(t, saves, buf.String(), "x Buy milk\n")
@@ -103,7 +103,7 @@ func TestUpdateAddSavesStore(t *testing.T) {
 	m.adding = true
 	m.input.SetValue("Buy milk")
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	_ = updated
 
 	assertSaved(t, saves, buf.String(), "Buy milk\n")
@@ -117,7 +117,7 @@ func TestUpdateSetPrioritySavesStore(t *testing.T) {
 	m.setting = true
 	m.selected[0] = struct{}{}
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'a'}})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	_ = updated
 
 	assertSaved(t, saves, buf.String(), "(A) Buy milk\n")

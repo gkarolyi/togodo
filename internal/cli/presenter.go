@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
@@ -16,7 +17,7 @@ type Presenter struct {
 func NewPresenter(out io.Writer) *Presenter {
 	return &Presenter{
 		formatter: NewLipglossFormatter(),
-		out:       out,
+		out:       colorprofile.NewWriter(out, nil),
 	}
 }
 

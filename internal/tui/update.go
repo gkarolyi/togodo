@@ -3,32 +3,41 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/term"
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
 // Run starts the TUI interface
 func Run(store *todotxtlib.Store) error {
 	model := initialModel(store)
-	p := tea.NewProgram(model)
+	var options []tea.ProgramOption
+	if term.IsTerminal(os.Stdin.Fd()) {
+		options = append(options, tea.WithInput(os.Stdin))
+	}
+	p := tea.NewProgram(model, options...)
 	_, err := p.Run()
 	return err
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
+		key := msg.String()
+		if msg.Code == tea.KeySpace && msg.Mod == 0 {
+			key = " "
+		}
 		// If we're setting priority, handle priority keys
 		if m.setting {
-			switch msg.String() {
+			switch key {
 			case "esc":
 				m.setting = false
 				return m, nil
 			case "a", "b", "c", "d", "A", "B", "C", "D":
-				priority := strings.ToUpper(msg.String())
+				priority := strings.ToUpper(key)
 				m.updateSelected("set priority", func(i int) (todotxtlib.Todo, error) {
 					return m.store.SetPriority(i, priority)
 				})
@@ -40,7 +49,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// If we're adding, handle all keys through the text input except ESC and Enter
 		if m.adding {
-			switch msg.Type {
+			switch msg.Code {
 			case tea.KeyEsc:
 				m.adding = false
 				m.input.Reset()
@@ -66,7 +75,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// If we're filtering, handle all keys except ESC and Enter
 		if m.filtering {
-			switch msg.Type {
+			switch msg.Code {
 			case tea.KeyEsc:
 				m.filtering = false
 				m.filter = ""
@@ -78,30 +87,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyBackspace:
 				if len(m.filter) > 0 {
 					m.filter = m.filter[:len(m.filter)-1]
-					m.choices = m.store.Search(m.filter)
-					if m.cursor >= len(m.choices) {
-						m.cursor = len(m.choices) - 1
-					}
-					if m.cursor < 0 {
-						m.cursor = 0
-					}
+					m.refreshFilter()
 				}
 				return m, nil
 			default:
-				m.filter += msg.String()
-				m.choices = m.store.Search(m.filter)
-				if m.cursor >= len(m.choices) {
-					m.cursor = len(m.choices) - 1
-				}
-				if m.cursor < 0 {
-					m.cursor = 0
-				}
+				m.filter += key
+				m.refreshFilter()
 				return m, nil
 			}
 		}
 
 		// Regular key handling when not adding or filtering
-		switch msg.String() {
+		switch key {
 		case "ctrl+c", "q":
 			return m, tea.Quit
 
@@ -137,8 +134,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if !m.filtering {
 				m.adding = true
 				m.input.Reset()
-				m.input.Focus()
-				return m, textinput.Blink
+				cmd := m.input.Focus()
+				return m, cmd
 			}
 
 		case "p":
@@ -147,9 +144,25 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		}
+	case tea.PasteMsg:
+		if m.filtering {
+			m.filter += msg.Content
+			m.refreshFilter()
+			return m, nil
+		}
 	}
 
+	if m.adding {
+		var cmd tea.Cmd
+		m.input, cmd = m.input.Update(msg)
+		return m, cmd
+	}
 	return m, nil
+}
+
+func (m *model) refreshFilter() {
+	m.choices = m.store.Search(m.filter)
+	m.cursor = max(0, min(m.cursor, len(m.choices)-1))
 }
 
 func (m *model) updateSelected(action string, mutate func(int) (todotxtlib.Todo, error)) {

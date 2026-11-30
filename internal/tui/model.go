@@ -1,9 +1,9 @@
 package tui
 
 import (
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
@@ -32,7 +32,7 @@ func initialModel(store *todotxtlib.Store) model {
 	input := textinput.New()
 	input.Placeholder = "Enter new todo item..."
 	input.CharLimit = 150
-	input.Width = 50
+	input.SetWidth(50)
 
 	choices := store.ListAll()
 	return model{
