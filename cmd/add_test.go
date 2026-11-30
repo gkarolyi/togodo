@@ -21,8 +21,7 @@ func TestAddCmd_SingleTask(t *testing.T) {
 	}
 
 	// Verify the task was saved
-	output, err := repo.WriteToString()
-	assertNoError(t, err)
+	output := repo.WriteToString()
 
 	expectedOutput := "(A) new task +project @context\n"
 	if output != expectedOutput {
@@ -48,8 +47,7 @@ func TestAddCmd_MultipleTasks(t *testing.T) {
 	}
 
 	// Check that tasks are in correct sorted order
-	output, err := repo.WriteToString()
-	assertNoError(t, err)
+	output := repo.WriteToString()
 
 	lines := strings.Split(strings.TrimSpace(output), "\n")
 	expectedOrder := []string{
@@ -83,8 +81,7 @@ func TestAddCmd_EmptyArgs(t *testing.T) {
 	}
 
 	// Verify no tasks were added
-	output, err := repo.WriteToString()
-	assertNoError(t, err)
+	output := repo.WriteToString()
 
 	expectedOutput := ""
 	if output != expectedOutput {
@@ -110,8 +107,7 @@ func TestAddCmd_SortingBehavior(t *testing.T) {
 	}
 
 	// Verify the actual order using output
-	output, err := repo.WriteToString()
-	assertNoError(t, err)
+	output := repo.WriteToString()
 
 	lines := strings.Split(strings.TrimSpace(output), "\n")
 	expectedOrder := []string{
@@ -146,8 +142,7 @@ func TestAddCmd_MultilineString(t *testing.T) {
 	}
 
 	// Verify only one task was added
-	output, err := repo.WriteToString()
-	assertNoError(t, err)
+	output := repo.WriteToString()
 
 	expectedOutput := "(A) task with\nnewline characters\nin the text\n"
 	if output != expectedOutput {
@@ -172,8 +167,7 @@ func TestAddCmd_DuplicateTasks(t *testing.T) {
 	}
 
 	// Verify both duplicate tasks were added
-	output, err := repo.WriteToString()
-	assertNoError(t, err)
+	output := repo.WriteToString()
 
 	expectedOutput := "(A) duplicate task +project @context\n" +
 		"(A) duplicate task +project @context\n"

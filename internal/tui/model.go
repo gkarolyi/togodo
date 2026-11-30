@@ -33,7 +33,7 @@ func initialModel(store *todotxtlib.Store) model {
 	input.CharLimit = 150
 	input.Width = 50
 
-	choices, _ := store.ListAll()
+	choices := store.ListAll()
 	return model{
 		store:    store,
 		choices:  choices,

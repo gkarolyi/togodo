@@ -22,7 +22,7 @@ func TestTidyCmd_WithDoneTasks(t *testing.T) {
 		t.Fatalf("Expected 2 removed todos, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "(B) test todo 2 +project1 @context2\n"
 
@@ -48,7 +48,7 @@ func TestTidyCmd_NoDoneTasks(t *testing.T) {
 		t.Fatalf("Expected 0 removed todos, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "task 1\n" +
 		"task 2\n"
@@ -90,7 +90,7 @@ func TestTidyCmd_AllTasksDone(t *testing.T) {
 		t.Fatalf("Expected 3 removed todos, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := ""
 
@@ -107,8 +107,7 @@ func TestTidyCmd_ReturnsRemovedTasks(t *testing.T) {
 	repo.ToggleDone(0)
 
 	// Get done tasks before tidy
-	doneTodos, err := repo.ListDone()
-	assertNoError(t, err)
+	doneTodos := repo.ListDone()
 	doneCount := len(doneTodos)
 
 	// Execute tidy

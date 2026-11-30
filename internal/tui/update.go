@@ -33,8 +33,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if len(m.selected) > 0 {
 					m.saveErr = m.store.Save()
 				}
-				allTodos, _ := m.store.ListAll()
-				m.choices = allTodos
+				m.choices = m.store.ListAll()
 				m.setting = false
 				return m, nil
 			}
@@ -53,8 +52,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if m.input.Value() != "" {
 					m.store.Add(m.input.Value())
 					m.saveErr = m.store.Save()
-					allTodos, _ := m.store.ListAll()
-					m.choices = allTodos
+					m.choices = m.store.ListAll()
 					m.adding = false
 					m.input.Reset()
 					m.input.Blur()
@@ -73,8 +71,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyEsc:
 				m.filtering = false
 				m.filter = ""
-				allTodos, _ := m.store.ListAll()
-				m.choices = allTodos
+				m.choices = m.store.ListAll()
 				return m, nil
 			case tea.KeyEnter:
 				m.filtering = false
@@ -82,8 +79,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyBackspace:
 				if len(m.filter) > 0 {
 					m.filter = m.filter[:len(m.filter)-1]
-					filteredTodos, _ := m.store.Search(m.filter)
-					m.choices = filteredTodos
+					m.choices = m.store.Search(m.filter)
 					if m.cursor >= len(m.choices) {
 						m.cursor = len(m.choices) - 1
 					}
@@ -94,8 +90,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			default:
 				m.filter += msg.String()
-				filteredTodos, _ := m.store.Search(m.filter)
-				m.choices = filteredTodos
+				m.choices = m.store.Search(m.filter)
 				if m.cursor >= len(m.choices) {
 					m.cursor = len(m.choices) - 1
 				}
@@ -136,8 +131,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if len(m.selected) > 0 {
 				m.saveErr = m.store.Save()
 			}
-			allTodos, _ := m.store.ListAll()
-			m.choices = allTodos
+			m.choices = m.store.ListAll()
 
 		case "/":
 			if !m.adding {

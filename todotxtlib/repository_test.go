@@ -10,10 +10,7 @@ import (
 func TestNewStore(t *testing.T) {
 	repo := NewStore([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
 
-	todos, err := repo.ListAll()
-	if err != nil {
-		t.Fatalf("ListAll() error = %v, want nil", err)
-	}
+	todos := repo.ListAll()
 	if len(todos) != 2 {
 		t.Fatalf("ListAll() returned %d todos, want 2", len(todos))
 	}
@@ -26,10 +23,7 @@ func TestNewFileStore(t *testing.T) {
 			t.Fatalf("NewFileStore() error = %v, want nil", err)
 		}
 
-		todos, err := repo.ListAll()
-		if err != nil {
-			t.Fatalf("ListAll() error = %v, want nil", err)
-		}
+		todos := repo.ListAll()
 		if len(todos) != 0 {
 			t.Fatalf("ListAll() returned %d todos, want 0", len(todos))
 		}
@@ -46,10 +40,7 @@ func TestNewFileStore(t *testing.T) {
 			t.Fatalf("NewFileStore() error = %v, want nil", err)
 		}
 
-		todos, err := repo.ListAll()
-		if err != nil {
-			t.Fatalf("ListAll() error = %v, want nil", err)
-		}
+		todos := repo.ListAll()
 		if len(todos) != 3 {
 			t.Fatalf("ListAll() returned %d todos, want 3", len(todos))
 		}
@@ -60,18 +51,12 @@ func TestRepository_Add(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	t.Run("adds new todo", func(t *testing.T) {
-		todo, err := repo.Add("Test todo 3")
-		if err != nil {
-			t.Errorf("Add() error = %v, want nil", err)
-		}
+		todo := repo.Add("Test todo 3")
 		if todo.Text != "Test todo 3" {
 			t.Errorf("Add() returned todo with text %s, want Test todo 3", todo.Text)
 		}
 
-		todos, err := repo.ListAll()
-		if err != nil {
-			t.Errorf("ListAll() error = %v, want nil", err)
-		}
+		todos := repo.ListAll()
 		if len(todos) != 4 {
 			t.Errorf("expected 4 todos, got %d", len(todos))
 		}
@@ -90,10 +75,7 @@ func TestRepository_Remove(t *testing.T) {
 			t.Errorf("Remove() returned todo with text %s, want (A) test todo 1 +project2 @context1", todo.Text)
 		}
 
-		todos, err := repo.ListAll()
-		if err != nil {
-			t.Errorf("ListAll() error = %v, want nil", err)
-		}
+		todos := repo.ListAll()
 		if len(todos) != 2 {
 			t.Errorf("expected 2 todos, got %d", len(todos))
 		}
@@ -347,10 +329,7 @@ func TestRepository_Filter(t *testing.T) {
 			Project:  "+project1",
 			Context:  "@context1",
 		}
-		filtered, err := repo.Filter(filter)
-		if err != nil {
-			t.Errorf("Filter() error = %v, want nil", err)
-		}
+		filtered := repo.Filter(filter)
 		if len(filtered) != 1 {
 			t.Errorf("Filter() returned %d todos, want 1", len(filtered))
 		}
@@ -364,10 +343,7 @@ func TestRepository_Search(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	t.Run("searches todos by text", func(t *testing.T) {
-		filtered, err := repo.Search("test todo 1")
-		if err != nil {
-			t.Errorf("Search() error = %v, want nil", err)
-		}
+		filtered := repo.Search("test todo 1")
 		if len(filtered) != 1 {
 			t.Errorf("Search() returned %d todos, want 1", len(filtered))
 		}
@@ -377,10 +353,7 @@ func TestRepository_Search(t *testing.T) {
 	})
 
 	t.Run("returns empty list for non-matching query", func(t *testing.T) {
-		filtered, err := repo.Search("non-matching")
-		if err != nil {
-			t.Errorf("Search() error = %v, want nil", err)
-		}
+		filtered := repo.Search("non-matching")
 		if len(filtered) != 0 {
 			t.Errorf("Search() returned %d todos, want 0", len(filtered))
 		}
@@ -421,11 +394,7 @@ func TestRepository_Sort(t *testing.T) {
 			repo.Sort(tt.sort)
 
 			// Verify the sorted todos
-			todos, err := repo.ListAll()
-			if err != nil {
-				t.Errorf("ListAll() error = %v, want nil", err)
-				return
-			}
+			todos := repo.ListAll()
 
 			if len(todos) != len(tt.expected) {
 				t.Errorf("Sort() returned %d todos, want %d", len(todos), len(tt.expected))
@@ -445,10 +414,7 @@ func TestRepository_ListTodos(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	t.Run("returns all todos that are not done", func(t *testing.T) {
-		todos, err := repo.ListTodos()
-		if err != nil {
-			t.Errorf("ListTodos() error = %v, want nil", err)
-		}
+		todos := repo.ListTodos()
 		if len(todos) != 2 {
 			t.Errorf("ListTodos() returned %d todos, want 2", len(todos))
 		}
@@ -459,10 +425,7 @@ func TestRepository_ListDone(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	t.Run("returns only done todos", func(t *testing.T) {
-		done, err := repo.ListDone()
-		if err != nil {
-			t.Errorf("ListDone() error = %v, want nil", err)
-		}
+		done := repo.ListDone()
 		if len(done) != 1 {
 			t.Errorf("ListDone() returned %d todos, want 1", len(done))
 		}
@@ -476,10 +439,7 @@ func TestRepository_ListProjects(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	t.Run("returns unique sorted projects", func(t *testing.T) {
-		projects, err := repo.ListProjects()
-		if err != nil {
-			t.Errorf("ListProjects() error = %v, want nil", err)
-		}
+		projects := repo.ListProjects()
 		if len(projects) != 2 {
 			t.Errorf("ListProjects() returned %d projects, want 2", len(projects))
 		}
@@ -493,10 +453,7 @@ func TestRepository_ListContexts(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	t.Run("returns unique sorted contexts", func(t *testing.T) {
-		contexts, err := repo.ListContexts()
-		if err != nil {
-			t.Errorf("ListContexts() error = %v, want nil", err)
-		}
+		contexts := repo.ListContexts()
 		if len(contexts) != 2 {
 			t.Errorf("ListContexts() returned %d contexts, want 2", len(contexts))
 		}

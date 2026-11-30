@@ -16,10 +16,7 @@ func NewService(store *Store) *Service {
 func (s *Service) AddTodos(texts []string) ([]Todo, error) {
 	addedTodos := make([]Todo, 0, len(texts))
 	for _, text := range texts {
-		todo, err := s.store.Add(text)
-		if err != nil {
-			return nil, fmt.Errorf("failed to add todo: %w", err)
-		}
+		todo := s.store.Add(text)
 		addedTodos = append(addedTodos, todo)
 	}
 
@@ -70,15 +67,9 @@ func (s *Service) SetPriorities(indices []int, priority string) ([]Todo, error) 
 
 // RemoveDoneTodos removes all completed todos and returns the removed todos.
 func (s *Service) RemoveDoneTodos() ([]Todo, error) {
-	doneTodos, err := s.store.ListDone()
-	if err != nil {
-		return nil, fmt.Errorf("failed to list done todos: %w", err)
-	}
+	doneTodos := s.store.ListDone()
 
-	allTodos, err := s.store.ListAll()
-	if err != nil {
-		return nil, fmt.Errorf("failed to list all todos: %w", err)
-	}
+	allTodos := s.store.ListAll()
 
 	for i := len(allTodos) - 1; i >= 0; i-- {
 		if allTodos[i].Done {
@@ -97,6 +88,6 @@ func (s *Service) RemoveDoneTodos() ([]Todo, error) {
 }
 
 // SearchTodos searches for todos matching the given query.
-func (s *Service) SearchTodos(query string) ([]Todo, error) {
+func (s *Service) SearchTodos(query string) []Todo {
 	return s.store.Search(query)
 }

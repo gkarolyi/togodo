@@ -8,10 +8,7 @@ import (
 
 func TestFilter_Apply(t *testing.T) {
 	repo, _ := setupTestRepository(t)
-	todos, err := repo.ListAll()
-	if err != nil {
-		t.Fatalf("ListAll() error = %v", err)
-	}
+	todos := repo.ListAll()
 
 	t.Run("filter by done status", func(t *testing.T) {
 		filter := Filter{Done: "true"}

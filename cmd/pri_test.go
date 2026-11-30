@@ -21,7 +21,7 @@ func TestPriCmd_SingleTask(t *testing.T) {
 		t.Fatalf("Expected 1 todo, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "(A) test todo 1 +project2 @context1\n" +
 		"(A) test todo 2 +project1 @context2\n" +
@@ -47,7 +47,7 @@ func TestPriCmd_MultipleTasks(t *testing.T) {
 		t.Fatalf("Expected 2 todos, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "(C) test todo 1 +project2 @context1\n" +
 		"(C) test todo 2 +project1 @context2\n" +
@@ -73,7 +73,7 @@ func TestPriCmd_RemovePriority(t *testing.T) {
 		t.Fatalf("Expected 1 todo, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "test todo 1 +project2 @context1\n" +
 		"(B) test todo 2 +project1 @context2\n" +
@@ -155,7 +155,7 @@ func TestPriCmd_DoneTaskPriority(t *testing.T) {
 	}
 
 	// Verify the done task can have its priority changed
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "(A) test todo 1 +project2 @context1\n" +
 		"(B) test todo 2 +project1 @context2\n" +

@@ -58,7 +58,7 @@ func TestService_AddTodos_AutomaticSorting(t *testing.T) {
 	assertNoError(t, err)
 
 	// Verify sorted correctly
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoCount(t, allTodos, 3)
 	assertTodoPriority(t, allTodos[0], "A")
 	assertTodoPriority(t, allTodos[1], "B")
@@ -81,7 +81,7 @@ func TestService_ToggleTodos_SingleTask(t *testing.T) {
 	assertTodoCompleted(t, todos[0], true)
 
 	// Verify in repository
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoCount(t, allTodos, 1)
 	assertTodoCompleted(t, allTodos[0], true)
 }
@@ -108,7 +108,7 @@ func TestService_ToggleTodos_MultipleTasks(t *testing.T) {
 
 	// Verify in repository
 	// After sorting, done tasks move to the end
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoCount(t, allTodos, 3)
 
 	// Count completed tasks
@@ -169,7 +169,7 @@ func TestService_SetPriorities_SingleTask(t *testing.T) {
 	assertTodoPriority(t, todos[0], "A")
 
 	// Verify in repository
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoPriority(t, allTodos[0], "A")
 }
 
@@ -194,7 +194,7 @@ func TestService_SetPriorities_MultipleTasks(t *testing.T) {
 	assertTodoPriority(t, todos[1], "B")
 
 	// Verify in repository
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoPriority(t, allTodos[0], "B")
 	assertTodoPriority(t, allTodos[1], "") // No priority set
 	assertTodoPriority(t, allTodos[2], "B")
@@ -214,7 +214,7 @@ func TestService_SetPriorities_NoSorting(t *testing.T) {
 	})
 
 	// Get initial order after AddTodos sorting
-	beforeTodos, _ := repo.ListAll()
+	beforeTodos := repo.ListAll()
 	firstTaskText := beforeTodos[0].Text
 	secondTaskText := beforeTodos[1].Text
 
@@ -223,7 +223,7 @@ func TestService_SetPriorities_NoSorting(t *testing.T) {
 	service.SetPriorities([]int{2}, "AAA")
 
 	// Verify order is preserved (no sorting after SetPriorities)
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoText(t, allTodos[0], firstTaskText)
 	assertTodoText(t, allTodos[1], secondTaskText)
 	// Third task should have new priority but stay in same position
@@ -270,7 +270,7 @@ func TestService_RemoveDoneTodos_NoDoneTodos(t *testing.T) {
 	assertTodoCount(t, todos, 0)
 
 	// Verify all tasks still present
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoCount(t, allTodos, 2)
 }
 
@@ -295,7 +295,7 @@ func TestService_RemoveDoneTodos_SomeDone(t *testing.T) {
 	assertTodoCount(t, todos, 2)
 
 	// Verify only undone task remains
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoCount(t, allTodos, 1)
 	assertTodoText(t, allTodos[0], "(B) task two")
 }
@@ -320,7 +320,7 @@ func TestService_RemoveDoneTodos_AllDone(t *testing.T) {
 	assertTodoCount(t, todos, 2)
 
 	// Verify all removed
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoCount(t, allTodos, 0)
 }
 
@@ -334,9 +334,7 @@ func TestService_SearchTodos_NoResults(t *testing.T) {
 		"(B) task two +project2",
 	})
 
-	todos, err := service.SearchTodos("+project3")
-
-	assertNoError(t, err)
+	todos := service.SearchTodos("+project3")
 	assertTodoCount(t, todos, 0)
 }
 
@@ -352,9 +350,7 @@ func TestService_SearchTodos_WithResults(t *testing.T) {
 	})
 
 	// Search for project1
-	todos, err := service.SearchTodos("+project1")
-
-	assertNoError(t, err)
+	todos := service.SearchTodos("+project1")
 	assertTodoCount(t, todos, 2)
 	assertContains(t, todos[0].Text, "+project1")
 	assertContains(t, todos[1].Text, "+project1")
@@ -372,9 +368,7 @@ func TestService_SearchTodos_ContextSearch(t *testing.T) {
 	})
 
 	// Search for @work
-	todos, err := service.SearchTodos("@work")
-
-	assertNoError(t, err)
+	todos := service.SearchTodos("@work")
 	assertTodoCount(t, todos, 2)
 	assertContains(t, todos[0].Text, "@work")
 	assertContains(t, todos[1].Text, "@work")
@@ -407,8 +401,7 @@ func TestService_Integration_FullWorkflow(t *testing.T) {
 	assertTodoPriority(t, priTodos[0], "C")
 
 	// Search for project
-	searchTodos, err := service.SearchTodos("+project")
-	assertNoError(t, err)
+	searchTodos := service.SearchTodos("+project")
 	assertTodoCount(t, searchTodos, 2)
 
 	// Remove done todos
@@ -417,6 +410,6 @@ func TestService_Integration_FullWorkflow(t *testing.T) {
 	assertTodoCount(t, removedTodos, 1)
 
 	// Verify final state
-	allTodos, _ := repo.ListAll()
+	allTodos := repo.ListAll()
 	assertTodoCount(t, allTodos, 2)
 }

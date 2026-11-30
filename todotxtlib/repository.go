@@ -37,10 +37,10 @@ func (s *Store) get(index int) (*Todo, error) {
 }
 
 // Add adds a todo to the store.
-func (s *Store) Add(todoText string) (Todo, error) {
+func (s *Store) Add(todoText string) Todo {
 	newTodo := NewTodo(todoText)
 	s.todos = append(s.todos, newTodo)
-	return newTodo, nil
+	return newTodo
 }
 
 // Remove removes a todo from the store.
@@ -155,18 +155,18 @@ func (s *Store) RemoveProject(index int, project string) (Todo, error) {
 }
 
 // Filter returns todos that match all the specified criteria.
-func (s *Store) Filter(filter Filter) ([]Todo, error) {
-	return filter.Apply(s.todos), nil
+func (s *Store) Filter(filter Filter) []Todo {
+	return filter.Apply(s.todos)
 }
 
 // Search returns todos that match the search query. If the query is empty, it returns all todos.
-func (s *Store) Search(query string) ([]Todo, error) {
+func (s *Store) Search(query string) []Todo {
 	if query == "" {
 		return s.ListAll()
 	}
 
 	filter := Filter{Text: query}
-	return filter.Apply(s.todos), nil
+	return filter.Apply(s.todos)
 }
 
 // Sort sorts the todos in the store according to the specified criteria.
@@ -180,34 +180,34 @@ func (s *Store) SortDefault() {
 }
 
 // ListAll returns all todos.
-func (s *Store) ListAll() ([]Todo, error) {
-	return s.todos, nil
+func (s *Store) ListAll() []Todo {
+	return s.todos
 }
 
 // ListTodos returns all todos that are not done.
-func (s *Store) ListTodos() ([]Todo, error) {
+func (s *Store) ListTodos() []Todo {
 	notDone := []Todo{}
 	for _, todo := range s.todos {
 		if !todo.Done {
 			notDone = append(notDone, todo)
 		}
 	}
-	return notDone, nil
+	return notDone
 }
 
 // ListDone returns all done todos.
-func (s *Store) ListDone() ([]Todo, error) {
+func (s *Store) ListDone() []Todo {
 	done := []Todo{}
 	for _, todo := range s.todos {
 		if todo.Done {
 			done = append(done, todo)
 		}
 	}
-	return done, nil
+	return done
 }
 
 // ListProjects returns all unique projects sorted alphabetically.
-func (s *Store) ListProjects() ([]string, error) {
+func (s *Store) ListProjects() []string {
 	projectMap := make(map[string]struct{})
 	for _, todo := range s.todos {
 		for _, project := range todo.Projects {
@@ -221,11 +221,11 @@ func (s *Store) ListProjects() ([]string, error) {
 	}
 
 	sort.Strings(projects)
-	return projects, nil
+	return projects
 }
 
 // ListContexts returns all unique contexts sorted alphabetically.
-func (s *Store) ListContexts() ([]string, error) {
+func (s *Store) ListContexts() []string {
 	contextMap := make(map[string]struct{})
 	for _, todo := range s.todos {
 		for _, context := range todo.Contexts {
@@ -239,7 +239,7 @@ func (s *Store) ListContexts() ([]string, error) {
 	}
 
 	sort.Strings(contexts)
-	return contexts, nil
+	return contexts
 }
 
 // Save saves the todos using the configured save function.
@@ -251,10 +251,9 @@ func (s *Store) Save() error {
 }
 
 // WriteToString returns the todos as a string representation.
-func (s *Store) WriteToString() (string, error) {
+func (s *Store) WriteToString() string {
 	var buffer bytes.Buffer
-	if err := WriteTodos(&buffer, s.todos); err != nil {
-		return "", err
-	}
-	return buffer.String(), nil
+	// Writing to a bytes.Buffer cannot return an error.
+	_ = WriteTodos(&buffer, s.todos)
+	return buffer.String()
 }

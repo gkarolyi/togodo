@@ -21,7 +21,7 @@ func TestDoCmd_SingleTask(t *testing.T) {
 		t.Fatalf("Expected 1 todo, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "(B) test todo 2 +project1 @context2\n" +
 		"x (A) test todo 1 +project2 @context1\n" +
@@ -47,7 +47,7 @@ func TestDoCmd_MultipleTask(t *testing.T) {
 		t.Fatalf("Expected 2 todos, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "x (A) test todo 1 +project2 @context1\n" +
 		"x (B) test todo 2 +project1 @context2\n" +
@@ -73,7 +73,7 @@ func TestDoCmd_ToggleAlreadyDone(t *testing.T) {
 		t.Fatalf("Expected 1 todo, got %d", len(todos))
 	}
 
-	output, err := repo.WriteToString()
+	output := repo.WriteToString()
 
 	expectedOutput := "(A) test todo 1 +project2 @context1\n" +
 		"(B) test todo 2 +project1 @context2\n" +

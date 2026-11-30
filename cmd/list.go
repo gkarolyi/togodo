@@ -29,10 +29,7 @@ togodo list '@work'
 			searchQuery := strings.Join(args, " ")
 
 			// Business logic - delegated to service
-			todos, err := service.SearchTodos(searchQuery)
-			if err != nil {
-				return err
-			}
+			todos := service.SearchTodos(searchQuery)
 
 			// Presentation logic - handled by presenter
 			return presenter.PrintList(todos)

@@ -8,8 +8,7 @@ func TestExecuteList_AllTasks(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test listing all tasks with empty search query
-	output, err := executeListForTest(repo, "")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   2 (B) test todo 2 +project1 @context2
@@ -24,8 +23,7 @@ func TestExecuteList_FilterByContext(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filtering by context
-	output, err := executeListForTest(repo, "@context1")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "@context1")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   2 x (C) test todo 3 +project1 @context1`
@@ -39,8 +37,7 @@ func TestExecuteList_FilterByProject(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filtering by project
-	output, err := executeListForTest(repo, "+project1")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "+project1")
 
 	expected := `  1 (B) test todo 2 +project1 @context2
   2 x (C) test todo 3 +project1 @context1`
@@ -54,8 +51,7 @@ func TestExecuteList_FilterByPriority(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filtering by priority
-	output, err := executeListForTest(repo, "(A)")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "(A)")
 
 	expected := `  1 (A) test todo 1 +project2 @context1`
 
@@ -68,8 +64,7 @@ func TestExecuteList_FilterByKeyword(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filtering by keyword
-	output, err := executeListForTest(repo, "todo")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "todo")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   2 (B) test todo 2 +project1 @context2
@@ -84,8 +79,7 @@ func TestExecuteList_NoMatches(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filtering with query that matches nothing
-	output, err := executeListForTest(repo, "nonexistent")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "nonexistent")
 
 	expected := ``
 
@@ -98,8 +92,7 @@ func TestExecuteList_EmptyRepository(t *testing.T) {
 	repo, _ := setupEmptyTestRepository(t)
 
 	// Test listing from empty repository
-	output, err := executeListForTest(repo, "")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "")
 
 	expected := ``
 
@@ -112,8 +105,7 @@ func TestExecuteList_MultipleFilters(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filtering with multiple terms
-	output, err := executeListForTest(repo, "test todo")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "test todo")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   2 (B) test todo 2 +project1 @context2
@@ -132,8 +124,7 @@ func TestExecuteList_CaseSensitiveSearch(t *testing.T) {
 	repo.Add("task with lowercase")
 
 	// Test case sensitive search
-	output, err := executeListForTest(repo, "UPPERCASE")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "UPPERCASE")
 
 	expected := `  1 Task with UPPERCASE`
 
@@ -146,8 +137,7 @@ func TestExecuteList_FilterDoneTasks(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filtering for done tasks
-	output, err := executeListForTest(repo, "x ")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "x ")
 
 	expected := `  1 x (C) test todo 3 +project1 @context1`
 
@@ -163,8 +153,7 @@ func TestExecuteList_FilterSpecialCharacters(t *testing.T) {
 	repo.Add("Email user@domain.com about +project due:2024-12-31")
 
 	// Test filtering by email
-	output, err := executeListForTest(repo, "user@domain.com")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "user@domain.com")
 
 	expected := `  1 Email user@domain.com about +project due:2024-12-31`
 
@@ -182,8 +171,7 @@ func TestExecuteList_FilterByDueDate(t *testing.T) {
 	repo.Add("Task 3 no due date")
 
 	// Test filtering by due date
-	output, err := executeListForTest(repo, "due:2024")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "due:2024")
 
 	expected := `  1 Task 1 due:2024-12-31
   2 Task 2 due:2024-01-01`
@@ -197,8 +185,7 @@ func TestExecuteList_WhitespaceInFilter(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test filter with leading/trailing whitespace
-	output, err := executeListForTest(repo, "  test todo  ")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "  test todo  ")
 
 	// Should find no matches since the exact string "  test todo  " doesn't exist
 	expected := ``
@@ -216,8 +203,7 @@ func TestExecuteList_QuotedFilter(t *testing.T) {
 	repo.Add("test different todo phrase")
 
 	// Test filtering for exact phrase
-	output, err := executeListForTest(repo, "exact phrase")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "exact phrase")
 
 	expected := `  1 test todo with exact phrase`
 
@@ -236,8 +222,7 @@ func TestExecuteList_PriorityOrdering(t *testing.T) {
 	repo.Add("no priority")
 
 	// Test listing all tasks to verify ordering
-	output, err := executeListForTest(repo, "")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "")
 
 	expected := `  1 (C) low priority
   2 (A) high priority
@@ -253,35 +238,12 @@ func TestExecuteList_Integration(t *testing.T) {
 	repo, _ := setupTestRepository(t)
 
 	// Test full integration with complex filter
-	output, err := executeListForTest(repo, "+project1")
-	assertNoError(t, err)
+	output := executeListForTest(repo, "+project1")
 
 	expected := `  1 (B) test todo 2 +project1 @context2
   2 x (C) test todo 3 +project1 @context1`
 
 	if output != expected {
 		t.Errorf("Expected output:\n%s\n\nGot:\n%s", expected, output)
-	}
-}
-
-func TestExecuteList_ErrorHandling(t *testing.T) {
-	// Note: This test depends on the Repository.Search implementation
-	// If it can return errors, we should test that path
-	repo, _ := setupTestRepository(t)
-
-	// Test with various potentially problematic inputs
-	problematicInputs := []string{
-		"",   // empty string
-		" ",  // just space
-		"\n", // newline
-		"\t", // tab
-		"@",  // incomplete context
-		"+",  // incomplete project
-		"(",  // incomplete priority
-	}
-
-	for _, input := range problematicInputs {
-		_, err := executeListForTest(repo, input)
-		assertNoError(t, err) // Should not error, just return filtered results
 	}
 }
