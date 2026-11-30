@@ -10,7 +10,6 @@ var projectRe = regexp.MustCompile(`\+(\w+)`)
 var contextRe = regexp.MustCompile(`@\w+`)
 var priorityRe = regexp.MustCompile(`^\(([A-Z])\)`)
 var doneRe = regexp.MustCompile(`^x `)
-var tagRe = regexp.MustCompile(`\w+:\S+`)
 
 type Todo struct {
 	Text     string

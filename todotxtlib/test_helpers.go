@@ -70,14 +70,6 @@ func assertContains(tb testing.TB, text, substring string) {
 	}
 }
 
-// assertNotContains asserts that the text does not contain the given substring
-func assertNotContains(tb testing.TB, text, substring string) {
-	tb.Helper()
-	if strings.Contains(text, substring) {
-		tb.Fatalf("Expected text to not contain '%s', but it did. Text: '%s'", substring, text)
-	}
-}
-
 // assertTodoText asserts that a todo has the expected text
 func assertTodoText(tb testing.TB, todo Todo, expectedText string) {
 	tb.Helper()
@@ -100,42 +92,4 @@ func assertTodoCompleted(tb testing.TB, todo Todo, expectedCompleted bool) {
 	if todo.Done != expectedCompleted {
 		tb.Fatalf("Expected todo completed status to be %v, got %v", expectedCompleted, todo.Done)
 	}
-}
-
-// findTodoByText finds a todo in the list by its text content
-func findTodoByText(todos []Todo, text string) (Todo, bool) {
-	for _, todo := range todos {
-		if todo.Text == text {
-			return todo, true
-		}
-	}
-	return Todo{}, false
-}
-
-// assertTodoExists asserts that a todo with the given text exists in the list
-func assertTodoExists(tb testing.TB, todos []Todo, text string) {
-	tb.Helper()
-	_, found := findTodoByText(todos, text)
-	if !found {
-		tb.Fatalf("Expected to find todo with text '%s' in the list", text)
-	}
-}
-
-// assertTodoNotExists asserts that a todo with the given text does not exist in the list
-func assertTodoNotExists(tb testing.TB, todos []Todo, text string) {
-	tb.Helper()
-	_, found := findTodoByText(todos, text)
-	if found {
-		tb.Fatalf("Expected not to find todo with text '%s' in the list", text)
-	}
-}
-
-// containsTodo checks if any todo in the slice equals the target todo
-func containsTodo(todos []Todo, target Todo) bool {
-	for _, todo := range todos {
-		if todo.Equals(target) {
-			return true
-		}
-	}
-	return false
 }
