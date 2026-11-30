@@ -14,11 +14,12 @@ var (
 )
 
 type model struct {
-	choices  []todotxtlib.Todo
-	cursor   int
-	selected map[int]struct{}
-	store    *todotxtlib.Store
-	saveErr  error
+	choices     []todotxtlib.Todo
+	cursor      int
+	selected    map[int]struct{}
+	store       *todotxtlib.Store
+	saveErr     error
+	mutationErr error
 
 	filtering bool
 	filter    string

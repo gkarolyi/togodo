@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -27,13 +29,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case "a", "b", "c", "d", "A", "B", "C", "D":
 				priority := strings.ToUpper(msg.String())
-				for i := range m.selected {
-					m.store.SetPriority(i, priority)
-				}
-				if len(m.selected) > 0 {
-					m.saveErr = m.store.Save()
-				}
-				m.choices = m.store.ListAll()
+				m.updateSelected("set priority", func(i int) (todotxtlib.Todo, error) {
+					return m.store.SetPriority(i, priority)
+				})
 				m.setting = false
 				return m, nil
 			}
@@ -51,6 +49,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyEnter:
 				if m.input.Value() != "" {
 					m.store.Add(m.input.Value())
+					m.mutationErr = nil
 					m.saveErr = m.store.Save()
 					m.choices = m.store.ListAll()
 					m.adding = false
@@ -125,13 +124,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case "x":
-			for i := range m.selected {
-				m.store.ToggleDone(i)
-			}
-			if len(m.selected) > 0 {
-				m.saveErr = m.store.Save()
-			}
-			m.choices = m.store.ListAll()
+			m.updateSelected("toggle completion", m.store.ToggleDone)
 
 		case "/":
 			if !m.adding {
@@ -157,4 +150,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+func (m *model) updateSelected(action string, mutate func(int) (todotxtlib.Todo, error)) {
+	m.mutationErr = nil
+	changed := false
+	for i := range m.selected {
+		if _, err := mutate(i); err != nil {
+			m.mutationErr = errors.Join(m.mutationErr, fmt.Errorf("could not %s for item %d: %w", action, i+1, err))
+			continue
+		}
+		changed = true
+	}
+	if changed {
+		m.saveErr = m.store.Save()
+	}
+	m.choices = m.store.ListAll()
 }

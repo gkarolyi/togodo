@@ -44,6 +44,44 @@ func TestUpdateDisplaysSaveErrors(t *testing.T) {
 	}
 }
 
+func TestUpdateReportsInvalidSelections(t *testing.T) {
+	for _, tc := range []struct {
+		action string
+		key    rune
+		saved  string
+	}{
+		{"toggle completion", 'x', "x Buy milk\n"},
+		{"set priority", 'a', "(A) Buy milk\n"},
+	} {
+		t.Run(tc.action, func(t *testing.T) {
+			var buf bytes.Buffer
+			store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
+			m := initialModel(store)
+			m.selected[1] = struct{}{}
+			m.setting = tc.key == 'a'
+			key := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{tc.key}}
+
+			updated, _ := m.Update(key)
+			wantError := "could not " + tc.action + " for item 2: index out of bounds"
+			if !strings.Contains(updated.View(), wantError) {
+				t.Fatalf("View() did not display the mutation error: %q", updated.View())
+			}
+			if *saves != 0 {
+				t.Fatalf("Update() saved %d times with no valid selection, want 0", *saves)
+			}
+
+			m = updated.(model)
+			m.setting = tc.key == 'a'
+			m.selected[0] = struct{}{}
+			updated, _ = m.Update(key)
+			if !strings.Contains(updated.View(), wantError) {
+				t.Fatalf("View() did not display the error for the invalid selection: %q", updated.View())
+			}
+			assertSaved(t, saves, buf.String(), tc.saved)
+		})
+	}
+}
+
 func TestUpdateToggleSavesStore(t *testing.T) {
 	var buf bytes.Buffer
 	store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})

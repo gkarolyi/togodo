@@ -38,6 +38,9 @@ func (m model) View() string {
 	}
 
 	mainView += "\nx: toggle | p: set priority | /: filter | a: add | q: quit\n"
+	if m.mutationErr != nil {
+		mainView += fmt.Sprintf("\n%v\n", m.mutationErr)
+	}
 	if m.saveErr != nil {
 		mainView += fmt.Sprintf("\nCould not save changes to disk: %v\n", m.saveErr)
 	}
