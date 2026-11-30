@@ -31,7 +31,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.store.SetPriority(i, priority)
 				}
 				if len(m.selected) > 0 {
-					m.store.Save()
+					m.saveErr = m.store.Save()
 				}
 				allTodos, _ := m.store.ListAll()
 				m.choices = allTodos
@@ -52,7 +52,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyEnter:
 				if m.input.Value() != "" {
 					m.store.Add(m.input.Value())
-					m.store.Save()
+					m.saveErr = m.store.Save()
 					allTodos, _ := m.store.ListAll()
 					m.choices = allTodos
 					m.adding = false
@@ -134,7 +134,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.store.ToggleDone(i)
 			}
 			if len(m.selected) > 0 {
-				m.store.Save()
+				m.saveErr = m.store.Save()
 			}
 			allTodos, _ := m.store.ListAll()
 			m.choices = allTodos

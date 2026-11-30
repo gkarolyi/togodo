@@ -18,6 +18,7 @@ type model struct {
 	cursor   int
 	selected map[int]struct{}
 	store    *todotxtlib.Store
+	saveErr  error
 
 	filtering bool
 	filter    string
