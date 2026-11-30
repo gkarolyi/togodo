@@ -8,66 +8,66 @@ import (
 )
 
 func TestNewStore(t *testing.T) {
-	repo := NewStore([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
+	store := NewStore([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
 
-	todos := repo.ListAll()
+	todos := store.ListAll()
 	if len(todos) != 2 {
 		t.Fatalf("ListAll() returned %d todos, want 2", len(todos))
 	}
 }
 
 func TestNewFileStore(t *testing.T) {
-	t.Run("creates repository for missing file", func(t *testing.T) {
-		repo, err := NewFileStore(filepath.Join(t.TempDir(), "todo.txt"))
+	t.Run("creates store for missing file", func(t *testing.T) {
+		store, err := NewFileStore(filepath.Join(t.TempDir(), "todo.txt"))
 		if err != nil {
 			t.Fatalf("NewFileStore() error = %v, want nil", err)
 		}
 
-		todos := repo.ListAll()
+		todos := store.ListAll()
 		if len(todos) != 0 {
 			t.Fatalf("ListAll() returned %d todos, want 0", len(todos))
 		}
 	})
 
-	t.Run("creates repository with existing content", func(t *testing.T) {
+	t.Run("creates store with existing content", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "todo.txt")
 		if err := WriteTodoFile(path, createTestTodos()); err != nil {
 			t.Fatalf("WriteTodoFile() error = %v", err)
 		}
 
-		repo, err := NewFileStore(path)
+		store, err := NewFileStore(path)
 		if err != nil {
 			t.Fatalf("NewFileStore() error = %v, want nil", err)
 		}
 
-		todos := repo.ListAll()
+		todos := store.ListAll()
 		if len(todos) != 3 {
 			t.Fatalf("ListAll() returned %d todos, want 3", len(todos))
 		}
 	})
 }
 
-func TestRepository_Add(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_Add(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("adds new todo", func(t *testing.T) {
-		todo := repo.Add("Test todo 3")
+		todo := store.Add("Test todo 3")
 		if todo.Text != "Test todo 3" {
 			t.Errorf("Add() returned todo with text %s, want Test todo 3", todo.Text)
 		}
 
-		todos := repo.ListAll()
+		todos := store.ListAll()
 		if len(todos) != 4 {
 			t.Errorf("expected 4 todos, got %d", len(todos))
 		}
 	})
 }
 
-func TestRepository_Remove(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_Remove(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("removes todo by index", func(t *testing.T) {
-		todo, err := repo.Remove(0)
+		todo, err := store.Remove(0)
 		if err != nil {
 			t.Errorf("Remove() error = %v, want nil", err)
 		}
@@ -75,25 +75,25 @@ func TestRepository_Remove(t *testing.T) {
 			t.Errorf("Remove() returned todo with text %s, want (A) test todo 1 +project2 @context1", todo.Text)
 		}
 
-		todos := repo.ListAll()
+		todos := store.ListAll()
 		if len(todos) != 2 {
 			t.Errorf("expected 2 todos, got %d", len(todos))
 		}
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.Remove(999)
+		_, err := store.Remove(999)
 		if err == nil {
 			t.Error("Remove() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_Update(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_Update(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("updates todo by index", func(t *testing.T) {
-		todo, err := repo.Update(0, NewTodo("Test todo 1 updated"))
+		todo, err := store.Update(0, NewTodo("Test todo 1 updated"))
 		if err != nil {
 			t.Errorf("Update() error = %v, want nil", err)
 		}
@@ -103,18 +103,18 @@ func TestRepository_Update(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.Update(999, NewTodo("Test todo 1 updated"))
+		_, err := store.Update(999, NewTodo("Test todo 1 updated"))
 		if err == nil {
 			t.Error("Update() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_ToggleDone(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_ToggleDone(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("sets a not done todo to done", func(t *testing.T) {
-		todo, err := repo.ToggleDone(0)
+		todo, err := store.ToggleDone(0)
 		if err != nil {
 			t.Errorf("ToggleDone() error = %v, want nil", err)
 		}
@@ -124,7 +124,7 @@ func TestRepository_ToggleDone(t *testing.T) {
 	})
 
 	t.Run("sets a done todo to not done", func(t *testing.T) {
-		todo, err := repo.ToggleDone(2)
+		todo, err := store.ToggleDone(2)
 		if err != nil {
 			t.Errorf("ToggleDone() error = %v, want nil", err)
 		}
@@ -134,11 +134,11 @@ func TestRepository_ToggleDone(t *testing.T) {
 	})
 }
 
-func TestRepository_SetPriority(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_SetPriority(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("sets priority for a todo", func(t *testing.T) {
-		todo, err := repo.SetPriority(0, "A")
+		todo, err := store.SetPriority(0, "A")
 		if err != nil {
 			t.Errorf("SetPriority() error = %v, want nil", err)
 		}
@@ -148,18 +148,18 @@ func TestRepository_SetPriority(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.SetPriority(999, "A")
+		_, err := store.SetPriority(999, "A")
 		if err == nil {
 			t.Error("SetPriority() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_SetContexts(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_SetContexts(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("sets contexts for a todo", func(t *testing.T) {
-		todo, err := repo.SetContexts(0, []string{"@work", "@home"})
+		todo, err := store.SetContexts(0, []string{"@work", "@home"})
 		if err != nil {
 			t.Errorf("SetContexts() error = %v, want nil", err)
 		}
@@ -172,18 +172,18 @@ func TestRepository_SetContexts(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.SetContexts(999, []string{"@work"})
+		_, err := store.SetContexts(999, []string{"@work"})
 		if err == nil {
 			t.Error("SetContexts() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_SetProjects(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_SetProjects(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("sets projects for a todo", func(t *testing.T) {
-		todo, err := repo.SetProjects(0, []string{"+work", "+home"})
+		todo, err := store.SetProjects(0, []string{"+work", "+home"})
 		if err != nil {
 			t.Errorf("SetProjects() error = %v, want nil", err)
 		}
@@ -196,18 +196,18 @@ func TestRepository_SetProjects(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.SetProjects(999, []string{"+work"})
+		_, err := store.SetProjects(999, []string{"+work"})
 		if err == nil {
 			t.Error("SetProjects() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_AddContext(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_AddContext(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("adds context to a todo", func(t *testing.T) {
-		todo, err := repo.AddContext(0, "@work")
+		todo, err := store.AddContext(0, "@work")
 		if err != nil {
 			t.Errorf("AddContext() error = %v, want nil", err)
 		}
@@ -217,7 +217,7 @@ func TestRepository_AddContext(t *testing.T) {
 	})
 
 	t.Run("does not add duplicate context", func(t *testing.T) {
-		todo, err := repo.AddContext(0, "@context1")
+		todo, err := store.AddContext(0, "@context1")
 		if err != nil {
 			t.Errorf("AddContext() error = %v, want nil", err)
 		}
@@ -233,18 +233,18 @@ func TestRepository_AddContext(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.AddContext(999, "@work")
+		_, err := store.AddContext(999, "@work")
 		if err == nil {
 			t.Error("AddContext() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_AddProject(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_AddProject(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("adds project to a todo", func(t *testing.T) {
-		todo, err := repo.AddProject(0, "+work")
+		todo, err := store.AddProject(0, "+work")
 		if err != nil {
 			t.Errorf("AddProject() error = %v, want nil", err)
 		}
@@ -254,7 +254,7 @@ func TestRepository_AddProject(t *testing.T) {
 	})
 
 	t.Run("does not add duplicate project", func(t *testing.T) {
-		todo, err := repo.AddProject(0, "+project2")
+		todo, err := store.AddProject(0, "+project2")
 		if err != nil {
 			t.Errorf("AddProject() error = %v, want nil", err)
 		}
@@ -270,18 +270,18 @@ func TestRepository_AddProject(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.AddProject(999, "+work")
+		_, err := store.AddProject(999, "+work")
 		if err == nil {
 			t.Error("AddProject() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_RemoveContext(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_RemoveContext(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("removes context from a todo", func(t *testing.T) {
-		todo, err := repo.RemoveContext(0, "@context1")
+		todo, err := store.RemoveContext(0, "@context1")
 		if err != nil {
 			t.Errorf("RemoveContext() error = %v, want nil", err)
 		}
@@ -291,18 +291,18 @@ func TestRepository_RemoveContext(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.RemoveContext(999, "@context1")
+		_, err := store.RemoveContext(999, "@context1")
 		if err == nil {
 			t.Error("RemoveContext() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_RemoveProject(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_RemoveProject(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("removes project from a todo", func(t *testing.T) {
-		todo, err := repo.RemoveProject(0, "+project2")
+		todo, err := store.RemoveProject(0, "+project2")
 		if err != nil {
 			t.Errorf("RemoveProject() error = %v, want nil", err)
 		}
@@ -312,15 +312,15 @@ func TestRepository_RemoveProject(t *testing.T) {
 	})
 
 	t.Run("returns error for invalid index", func(t *testing.T) {
-		_, err := repo.RemoveProject(999, "+project2")
+		_, err := store.RemoveProject(999, "+project2")
 		if err == nil {
 			t.Error("RemoveProject() expected error for invalid index, got nil")
 		}
 	})
 }
 
-func TestRepository_Filter(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_Filter(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("filters todos with a combined filter", func(t *testing.T) {
 		filter := Filter{
@@ -329,7 +329,7 @@ func TestRepository_Filter(t *testing.T) {
 			Project:  "+project1",
 			Context:  "@context1",
 		}
-		filtered := repo.Filter(filter)
+		filtered := store.Filter(filter)
 		if len(filtered) != 1 {
 			t.Errorf("Filter() returned %d todos, want 1", len(filtered))
 		}
@@ -339,11 +339,11 @@ func TestRepository_Filter(t *testing.T) {
 	})
 }
 
-func TestRepository_Search(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_Search(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("searches todos by text", func(t *testing.T) {
-		filtered := repo.Search("test todo 1")
+		filtered := store.Search("test todo 1")
 		if len(filtered) != 1 {
 			t.Errorf("Search() returned %d todos, want 1", len(filtered))
 		}
@@ -353,14 +353,14 @@ func TestRepository_Search(t *testing.T) {
 	})
 
 	t.Run("returns empty list for non-matching query", func(t *testing.T) {
-		filtered := repo.Search("non-matching")
+		filtered := store.Search("non-matching")
 		if len(filtered) != 0 {
 			t.Errorf("Search() returned %d todos, want 0", len(filtered))
 		}
 	})
 }
 
-func TestRepository_Sort(t *testing.T) {
+func TestStore_Sort(t *testing.T) {
 	tests := []struct {
 		name     string
 		sort     Sort
@@ -388,13 +388,13 @@ func TestRepository_Sort(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo, _ := setupTestRepository(t)
+			store, _ := setupTestStore(t)
 
 			// Sort the todos
-			repo.Sort(tt.sort)
+			store.Sort(tt.sort)
 
 			// Verify the sorted todos
-			todos := repo.ListAll()
+			todos := store.ListAll()
 
 			if len(todos) != len(tt.expected) {
 				t.Errorf("Sort() returned %d todos, want %d", len(todos), len(tt.expected))
@@ -410,22 +410,22 @@ func TestRepository_Sort(t *testing.T) {
 	}
 }
 
-func TestRepository_ListTodos(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_ListTodos(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("returns all todos that are not done", func(t *testing.T) {
-		todos := repo.ListTodos()
+		todos := store.ListTodos()
 		if len(todos) != 2 {
 			t.Errorf("ListTodos() returned %d todos, want 2", len(todos))
 		}
 	})
 }
 
-func TestRepository_ListDone(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_ListDone(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("returns only done todos", func(t *testing.T) {
-		done := repo.ListDone()
+		done := store.ListDone()
 		if len(done) != 1 {
 			t.Errorf("ListDone() returned %d todos, want 1", len(done))
 		}
@@ -435,11 +435,11 @@ func TestRepository_ListDone(t *testing.T) {
 	})
 }
 
-func TestRepository_ListProjects(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_ListProjects(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("returns unique sorted projects", func(t *testing.T) {
-		projects := repo.ListProjects()
+		projects := store.ListProjects()
 		if len(projects) != 2 {
 			t.Errorf("ListProjects() returned %d projects, want 2", len(projects))
 		}
@@ -449,11 +449,11 @@ func TestRepository_ListProjects(t *testing.T) {
 	})
 }
 
-func TestRepository_ListContexts(t *testing.T) {
-	repo, _ := setupTestRepository(t)
+func TestStore_ListContexts(t *testing.T) {
+	store, _ := setupTestStore(t)
 
 	t.Run("returns unique sorted contexts", func(t *testing.T) {
-		contexts := repo.ListContexts()
+		contexts := store.ListContexts()
 		if len(contexts) != 2 {
 			t.Errorf("ListContexts() returned %d contexts, want 2", len(contexts))
 		}
@@ -463,18 +463,18 @@ func TestRepository_ListContexts(t *testing.T) {
 	})
 }
 
-func TestRepository_Save(t *testing.T) {
+func TestStore_Save(t *testing.T) {
 	t.Run("saves todos to buffer", func(t *testing.T) {
 		var buf bytes.Buffer
-		repo := NewStore(nil, func(todos []Todo) error {
+		store := NewStore(nil, func(todos []Todo) error {
 			buf.Reset()
 			return WriteTodos(&buf, todos)
 		})
 
-		repo.Add("Test todo 1")
-		repo.Add("Test todo 2")
+		store.Add("Test todo 1")
+		store.Add("Test todo 2")
 
-		if err := repo.Save(); err != nil {
+		if err := store.Save(); err != nil {
 			t.Errorf("Save() error = %v, want nil", err)
 		}
 

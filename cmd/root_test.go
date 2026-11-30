@@ -9,11 +9,11 @@ import (
 )
 
 func TestNewRootCmd(t *testing.T) {
-	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupEmptyTestStore(t)
+	service := todotxtlib.NewService(store)
 	presenter := cli.NewPresenter(io.Discard)
 
-	rootCmd := NewRootCmd(service, repo, presenter)
+	rootCmd := NewRootCmd(service, store, presenter)
 
 	if rootCmd == nil {
 		t.Fatal("NewRootCmd() returned nil")

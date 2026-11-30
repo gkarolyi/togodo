@@ -7,8 +7,8 @@ import (
 )
 
 func TestPriCmd_SingleTask(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Test setting priority for task 2 (which has priority B)
 	indices, priority, err := parsePriorityArgs([]string{"2", "A"})
@@ -21,7 +21,7 @@ func TestPriCmd_SingleTask(t *testing.T) {
 		t.Fatalf("Expected 1 todo, got %d", len(todos))
 	}
 
-	output := repo.WriteToString()
+	output := store.WriteToString()
 
 	expectedOutput := "(A) test todo 1 +project2 @context1\n" +
 		"(A) test todo 2 +project1 @context2\n" +
@@ -33,8 +33,8 @@ func TestPriCmd_SingleTask(t *testing.T) {
 }
 
 func TestPriCmd_MultipleTasks(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Test setting priority for multiple tasks (tasks 1 and 2)
 	indices, priority, err := parsePriorityArgs([]string{"1", "2", "C"})
@@ -47,7 +47,7 @@ func TestPriCmd_MultipleTasks(t *testing.T) {
 		t.Fatalf("Expected 2 todos, got %d", len(todos))
 	}
 
-	output := repo.WriteToString()
+	output := store.WriteToString()
 
 	expectedOutput := "(C) test todo 1 +project2 @context1\n" +
 		"(C) test todo 2 +project1 @context2\n" +
@@ -59,8 +59,8 @@ func TestPriCmd_MultipleTasks(t *testing.T) {
 }
 
 func TestPriCmd_RemovePriority(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Test removing priority by setting empty string
 	indices, priority, err := parsePriorityArgs([]string{"1", ""})
@@ -73,7 +73,7 @@ func TestPriCmd_RemovePriority(t *testing.T) {
 		t.Fatalf("Expected 1 todo, got %d", len(todos))
 	}
 
-	output := repo.WriteToString()
+	output := store.WriteToString()
 
 	expectedOutput := "test todo 1 +project2 @context1\n" +
 		"(B) test todo 2 +project1 @context2\n" +
@@ -85,8 +85,8 @@ func TestPriCmd_RemovePriority(t *testing.T) {
 }
 
 func TestPriCmd_InvalidLineNumber(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Test with invalid line number (too high)
 	indices, priority, err := parsePriorityArgs([]string{"10", "A"})
@@ -118,11 +118,11 @@ func TestPriCmd_NegativeLineNumber(t *testing.T) {
 	assertContains(t, err.Error(), "line number must be positive")
 }
 
-func TestPriCmd_EmptyRepository(t *testing.T) {
-	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewService(repo)
+func TestPriCmd_EmptyStore(t *testing.T) {
+	store, _ := setupEmptyTestStore(t)
+	service := todotxtlib.NewService(store)
 
-	// Test setting priority on empty repository
+	// Test setting priority on empty store
 	indices, priority, err := parsePriorityArgs([]string{"1", "A"})
 	assertNoError(t, err)
 
@@ -140,8 +140,8 @@ func TestPriCmd_MixedValidInvalidNumbers(t *testing.T) {
 }
 
 func TestPriCmd_DoneTaskPriority(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Test setting priority on a done task (line 3 is done)
 	indices, priority, err := parsePriorityArgs([]string{"3", "A"})
@@ -155,7 +155,7 @@ func TestPriCmd_DoneTaskPriority(t *testing.T) {
 	}
 
 	// Verify the done task can have its priority changed
-	output := repo.WriteToString()
+	output := store.WriteToString()
 
 	expectedOutput := "(A) test todo 1 +project2 @context1\n" +
 		"(B) test todo 2 +project1 @context2\n" +

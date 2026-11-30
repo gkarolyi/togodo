@@ -7,8 +7,8 @@ import (
 )
 
 func TestFilter_Apply(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	todos := repo.ListAll()
+	store, _ := setupTestStore(t)
+	todos := store.ListAll()
 
 	t.Run("filter by done status", func(t *testing.T) {
 		filter := Filter{Done: "true"}

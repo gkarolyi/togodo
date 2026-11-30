@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// parseLineNumbers converts CLI line numbers (1-based) to repository indices (0-based)
+// parseLineNumbers converts CLI line numbers (1-based) to store indices (0-based)
 func parseLineNumbers(args []string) ([]int, error) {
 	indices := make([]int, len(args))
 	for i, arg := range args {

@@ -7,11 +7,11 @@ import (
 )
 
 func TestTidyCmd_WithDoneTasks(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Mark one more task as done to have multiple done tasks
-	repo.ToggleDone(0)
+	store.ToggleDone(0)
 
 	// Execute tidy
 	todos, err := service.RemoveDoneTodos()
@@ -22,7 +22,7 @@ func TestTidyCmd_WithDoneTasks(t *testing.T) {
 		t.Fatalf("Expected 2 removed todos, got %d", len(todos))
 	}
 
-	output := repo.WriteToString()
+	output := store.WriteToString()
 
 	expectedOutput := "(B) test todo 2 +project1 @context2\n"
 
@@ -32,12 +32,12 @@ func TestTidyCmd_WithDoneTasks(t *testing.T) {
 }
 
 func TestTidyCmd_NoDoneTasks(t *testing.T) {
-	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupEmptyTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Add only undone tasks
-	repo.Add("task 1")
-	repo.Add("task 2")
+	store.Add("task 1")
+	store.Add("task 2")
 
 	// Execute tidy
 	todos, err := service.RemoveDoneTodos()
@@ -48,7 +48,7 @@ func TestTidyCmd_NoDoneTasks(t *testing.T) {
 		t.Fatalf("Expected 0 removed todos, got %d", len(todos))
 	}
 
-	output := repo.WriteToString()
+	output := store.WriteToString()
 
 	expectedOutput := "task 1\n" +
 		"task 2\n"
@@ -58,11 +58,11 @@ func TestTidyCmd_NoDoneTasks(t *testing.T) {
 	}
 }
 
-func TestTidyCmd_EmptyRepository(t *testing.T) {
-	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewService(repo)
+func TestTidyCmd_EmptyStore(t *testing.T) {
+	store, _ := setupEmptyTestStore(t)
+	service := todotxtlib.NewService(store)
 
-	// Execute tidy on empty repository
+	// Execute tidy on empty store
 	todos, err := service.RemoveDoneTodos()
 	assertNoError(t, err)
 
@@ -73,13 +73,13 @@ func TestTidyCmd_EmptyRepository(t *testing.T) {
 }
 
 func TestTidyCmd_AllTasksDone(t *testing.T) {
-	repo, _ := setupEmptyTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupEmptyTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Add tasks and mark them all as done
-	repo.Add("x task 1")
-	repo.Add("x task 2")
-	repo.Add("x task 3")
+	store.Add("x task 1")
+	store.Add("x task 2")
+	store.Add("x task 3")
 
 	// Execute tidy
 	todos, err := service.RemoveDoneTodos()
@@ -90,7 +90,7 @@ func TestTidyCmd_AllTasksDone(t *testing.T) {
 		t.Fatalf("Expected 3 removed todos, got %d", len(todos))
 	}
 
-	output := repo.WriteToString()
+	output := store.WriteToString()
 
 	expectedOutput := ""
 
@@ -100,14 +100,14 @@ func TestTidyCmd_AllTasksDone(t *testing.T) {
 }
 
 func TestTidyCmd_ReturnsRemovedTasks(t *testing.T) {
-	repo, _ := setupTestRepository(t)
-	service := todotxtlib.NewService(repo)
+	store, _ := setupTestStore(t)
+	service := todotxtlib.NewService(store)
 
 	// Mark additional task as done
-	repo.ToggleDone(0)
+	store.ToggleDone(0)
 
 	// Get done tasks before tidy
-	doneTodos := repo.ListDone()
+	doneTodos := store.ListDone()
 	doneCount := len(doneTodos)
 
 	// Execute tidy

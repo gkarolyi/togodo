@@ -42,17 +42,17 @@ func main() {
 	}
 
 	todoTxtPath := config.GetTodoTxtPath()
-	repo, err := todotxtlib.NewFileStore(todoTxtPath)
+	store, err := todotxtlib.NewFileStore(todoTxtPath)
 	if err != nil {
-		log.Fatalf("Failed to create repository: %v", err)
+		log.Fatalf("Failed to create store: %v", err)
 	}
 
 	// Create service layer
-	service := todotxtlib.NewService(repo)
+	service := todotxtlib.NewService(store)
 
 	presenter := cli.NewPresenter(os.Stdout)
 
-	rootCmd := cmd.NewRootCmd(service, repo, presenter)
+	rootCmd := cmd.NewRootCmd(service, store, presenter)
 
 	if err := fang.Execute(context.Background(), rootCmd); err != nil {
 		os.Exit(1)
