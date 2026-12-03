@@ -1,0 +1,95 @@
+package todotxtlib
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+// createTestTodos returns a slice of test todos for use in tests
+func createTestTodos() []Todo {
+	return []Todo{
+		NewTodo("(A) test todo 1 +project2 @context1"),
+		NewTodo("(B) test todo 2 +project1 @context2"),
+		NewTodo("x (C) test todo 3 +project1 @context1"),
+	}
+}
+
+// setupEmptyTestStore creates a new Store with an empty buffer for testing.
+func setupEmptyTestStore(tb testing.TB) (*todoStore, *bytes.Buffer) {
+	var buf bytes.Buffer
+	return newStore(nil, func(todos []Todo) error {
+		buf.Reset()
+		return WriteTodos(&buf, todos)
+	}), &buf
+}
+
+// setupTestStore creates a new Store with pre-populated test data.
+func setupTestStore(tb testing.TB) (*todoStore, *bytes.Buffer) {
+	todos := createTestTodos()
+	var buf bytes.Buffer
+	if err := WriteTodos(&buf, todos); err != nil {
+		tb.Fatalf("Failed to write test todos: %v", err)
+	}
+
+	return newStore(todos, func(todos []Todo) error {
+		buf.Reset()
+		return WriteTodos(&buf, todos)
+	}), &buf
+}
+
+// assertNoError asserts that the provided error is nil
+func assertNoError(tb testing.TB, err error) {
+	tb.Helper()
+	if err != nil {
+		tb.Fatalf("Expected no error, got: %v", err)
+	}
+}
+
+// assertError asserts that the provided error is not nil
+func assertError(tb testing.TB, err error) {
+	tb.Helper()
+	if err == nil {
+		tb.Fatal("Expected an error, but got nil")
+	}
+}
+
+// assertTodoCount asserts that the todo list has the expected number of items
+func assertTodoCount(tb testing.TB, todos []Todo, expectedCount int) {
+	tb.Helper()
+	if len(todos) != expectedCount {
+		tb.Fatalf("Expected %d todos, got %d", expectedCount, len(todos))
+	}
+}
+
+// assertContains asserts that the text contains the expected substring
+func assertContains(tb testing.TB, text, substring string) {
+	tb.Helper()
+	if !strings.Contains(text, substring) {
+		tb.Fatalf("Expected text to contain '%s', but it didn't. Text: '%s'", substring, text)
+	}
+}
+
+// assertTodoText asserts that a todo has the expected text
+func assertTodoText(tb testing.TB, todo Todo, expectedText string) {
+	tb.Helper()
+	if todo.Text != expectedText {
+		tb.Fatalf("Expected todo text to be '%s', got '%s'", expectedText, todo.Text)
+	}
+}
+
+// assertTodoPriority asserts that a todo has the expected priority
+func assertTodoPriority(tb testing.TB, todo Todo, expectedPriority string) {
+	tb.Helper()
+	if todo.Priority != expectedPriority {
+		tb.Fatalf("Expected todo priority to be '%s', got '%s'", expectedPriority, todo.Priority)
+	}
+}
+
+// assertTodoCompleted asserts that a todo has the expected completion status
+func assertTodoCompleted(tb testing.TB, todo Todo, expectedCompleted bool) {
+	tb.Helper()
+	if todo.Done != expectedCompleted {
+		tb.Fatalf("Expected todo completed status to be %v, got %v", expectedCompleted, todo.Done)
+	}
+}

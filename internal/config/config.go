@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,44 +9,55 @@ import (
 	"github.com/spf13/viper"
 )
 
-// Config holds the application configuration
-type Config struct {
-	TodoTxtPath string `mapstructure:"todo_txt_path"`
+const TodoPathKey = "todo_txt_path"
+
+type Settings struct {
+	values *viper.Viper
+	path   string
 }
 
-// InitConfig initializes Viper configuration
-func InitConfig() error {
-	// Set config name and type
-	viper.SetConfigName("config")
-	viper.SetConfigType("toml")
-
-	// Add config paths
+// Load reads the settings for one invocation.
+func Load() (*Settings, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return fmt.Errorf("error getting home directory: %w", err)
+		return nil, fmt.Errorf("get home directory: %w", err)
 	}
 
-	viper.AddConfigPath(filepath.Join(homeDir, ".config", "togodo")) // ~/.config/togodo/config.toml
-
-	// Set default values
-	viper.SetDefault("todo_txt_path", "todo.txt")
-
-	// Read config file
-	if err := viper.ReadInConfig(); err != nil {
-		// It's okay if config file doesn't exist, we'll use defaults
-		if _, ok := err.(viper.ConfigFileNotFoundError); !ok {
-			return fmt.Errorf("error reading config file %s: %w", viper.ConfigFileUsed(), err)
-		}
+	path := filepath.Join(homeDir, ".config", "togodo", "config.toml")
+	values := viper.New()
+	values.SetConfigFile(path)
+	values.SetDefault(TodoPathKey, "todo.txt")
+	if err := values.ReadInConfig(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("read config %q: %w", path, err)
 	}
+	return &Settings{values: values, path: path}, nil
+}
 
+func (s *Settings) TodoPath() string {
+	return ExpandHome(s.values.GetString(TodoPathKey))
+}
+
+func (s *Settings) All() map[string]any {
+	return s.values.AllSettings()
+}
+
+func (s *Settings) Get(key string) (any, bool) {
+	return s.values.Get(key), s.values.IsSet(key)
+}
+
+func (s *Settings) SetTodoPath(path string) error {
+	if err := os.MkdirAll(filepath.Dir(s.path), 0755); err != nil {
+		return fmt.Errorf("create config directory: %w", err)
+	}
+	s.values.Set(TodoPathKey, path)
+	if err := s.values.WriteConfigAs(s.path); err != nil {
+		return fmt.Errorf("write config %q: %w", s.path, err)
+	}
 	return nil
 }
 
-// GetTodoTxtPath returns the configured todo.txt file path
-func GetTodoTxtPath() string {
-	path := viper.GetString("todo_txt_path")
-
-	// Expand tilde to home directory if needed
+// ExpandHome expands a leading ~/ in a path.
+func ExpandHome(path string) string {
 	if len(path) > 1 && path[0] == '~' && path[1] == '/' {
 		homeDir, err := os.UserHomeDir()
 		if err == nil {
@@ -54,9 +66,4 @@ func GetTodoTxtPath() string {
 	}
 
 	return path
-}
-
-// SetTodoTxtPath sets the todo.txt file path in the configuration
-func SetTodoTxtPath(path string) {
-	viper.Set("todo_txt_path", path)
 }

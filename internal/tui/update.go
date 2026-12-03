@@ -1,46 +1,65 @@
 package tui
 
 import (
-	"strings"
+	"fmt"
+	"os"
+	"slices"
+	"time"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/term"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 )
 
 // Run starts the TUI interface
-func Run(repo todotxtlib.TodoRepository) error {
-	model := initialModel(repo)
-	p := tea.NewProgram(model)
-	_, err := p.Run()
+func Run(service *todotxtlib.Service) error {
+	var options []tea.ProgramOption
+	if term.IsTerminal(os.Stdin.Fd()) {
+		options = append(options, tea.WithInput(os.Stdin))
+	}
+	_, err := newProgram(service, options...).Run()
 	return err
+}
+
+func newProgram(service *todotxtlib.Service, options ...tea.ProgramOption) *tea.Program {
+	return tea.NewProgram(initialModel(service), options...)
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case fileChecked:
+		m.fileErr = msg.err
+		if msg.err == nil && m.service.ApplyFileUpdate(msg.update) {
+			m.refreshFilter()
+		}
+		return m, m.checkFile()
+	case tea.KeyPressMsg:
+		key := msg.String()
+		if msg.Code == tea.KeySpace && msg.Mod == 0 {
+			key = " "
+		}
 		// If we're setting priority, handle priority keys
 		if m.setting {
-			switch msg.String() {
-			case "esc":
+			if key == "esc" {
 				m.setting = false
 				return m, nil
-			case "a", "b", "c", "d", "A", "B", "C", "D":
-				priority := strings.ToUpper(msg.String())
-				for i := range m.selected {
-					m.repository.SetPriority(i, priority)
+			}
+			if key == "0" || (len(key) == 1 && (key[0] >= 'a' && key[0] <= 'z' || key[0] >= 'A' && key[0] <= 'Z')) {
+				priority := key
+				if key == "0" {
+					priority = ""
 				}
-				allTodos, _ := m.repository.ListAll()
-				m.choices = allTodos
+				m.updateSelected("set priority", func(indices []int) ([]todotxtlib.Todo, error) {
+					return m.service.SetPriorities(indices, priority)
+				})
 				m.setting = false
-				return m, nil
 			}
 			return m, nil
 		}
 
 		// If we're adding, handle all keys through the text input except ESC and Enter
 		if m.adding {
-			switch msg.Type {
+			switch msg.Code {
 			case tea.KeyEsc:
 				m.adding = false
 				m.input.Reset()
@@ -48,9 +67,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			case tea.KeyEnter:
 				if m.input.Value() != "" {
-					m.repository.Add(m.input.Value())
-					allTodos, _ := m.repository.ListAll()
-					m.choices = allTodos
+					_, err := m.service.AddTodos([]string{m.input.Value()})
+					m.finishMutation(err)
 					m.adding = false
 					m.input.Reset()
 					m.input.Blur()
@@ -65,12 +83,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// If we're filtering, handle all keys except ESC and Enter
 		if m.filtering {
-			switch msg.Type {
+			switch msg.Code {
 			case tea.KeyEsc:
 				m.filtering = false
 				m.filter = ""
-				allTodos, _ := m.repository.ListAll()
-				m.choices = allTodos
+				m.refreshFilter()
 				return m, nil
 			case tea.KeyEnter:
 				m.filtering = false
@@ -78,32 +95,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case tea.KeyBackspace:
 				if len(m.filter) > 0 {
 					m.filter = m.filter[:len(m.filter)-1]
-					filteredTodos, _ := m.repository.Search(m.filter)
-					m.choices = filteredTodos
-					if m.cursor >= len(m.choices) {
-						m.cursor = len(m.choices) - 1
-					}
-					if m.cursor < 0 {
-						m.cursor = 0
-					}
+					m.refreshFilter()
 				}
 				return m, nil
 			default:
-				m.filter += msg.String()
-				filteredTodos, _ := m.repository.Search(m.filter)
-				m.choices = filteredTodos
-				if m.cursor >= len(m.choices) {
-					m.cursor = len(m.choices) - 1
-				}
-				if m.cursor < 0 {
-					m.cursor = 0
-				}
+				m.filter += key
+				m.refreshFilter()
 				return m, nil
 			}
 		}
 
 		// Regular key handling when not adding or filtering
-		switch msg.String() {
+		switch key {
 		case "ctrl+c", "q":
 			return m, tea.Quit
 
@@ -118,6 +121,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case " ":
+			if len(m.choices) == 0 {
+				return m, nil
+			}
 			_, ok := m.selected[m.cursor]
 			if ok {
 				delete(m.selected, m.cursor)
@@ -126,16 +132,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 
 		case "x":
-			for i := range m.selected {
-				m.repository.ToggleDone(i)
-			}
-			allTodos, _ := m.repository.ListAll()
-			m.choices = allTodos
+			m.updateSelected("toggle completion", m.service.ToggleTodos)
 
 		case "/":
 			if !m.adding {
 				m.filtering = true
 				m.filter = ""
+				m.refreshFilter()
 				return m, nil
 			}
 
@@ -143,8 +146,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if !m.filtering {
 				m.adding = true
 				m.input.Reset()
-				m.input.Focus()
-				return m, textinput.Blink
+				cmd := m.input.Focus()
+				return m, cmd
 			}
 
 		case "p":
@@ -153,7 +156,65 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		}
+	case tea.PasteMsg:
+		if m.filtering {
+			m.filter += msg.Content
+			m.refreshFilter()
+			return m, nil
+		}
 	}
 
+	if m.adding {
+		var cmd tea.Cmd
+		m.input, cmd = m.input.Update(msg)
+		return m, cmd
+	}
 	return m, nil
+}
+
+type fileChecked struct {
+	update todotxtlib.FileUpdate
+	err    error
+}
+
+func (m model) checkFile() tea.Cmd {
+	check := m.service.FileCheck()
+	if check == nil {
+		return nil
+	}
+	return tea.Tick(100*time.Millisecond, func(time.Time) tea.Msg {
+		update, err := check()
+		return fileChecked{update: update, err: err}
+	})
+}
+
+func (m *model) refreshFilter() {
+	m.choices = m.service.SearchTodos(m.filter)
+	clear(m.selected)
+	m.cursor = max(0, min(m.cursor, len(m.choices)-1))
+}
+
+func (m *model) updateSelected(action string, mutate func([]int) ([]todotxtlib.Todo, error)) {
+	if len(m.selected) == 0 {
+		return
+	}
+
+	indices := make([]int, 0, len(m.selected))
+	for row := range m.selected {
+		if row < 0 || row >= len(m.choices) {
+			m.mutationErr = fmt.Errorf("could not %s for item %d: index out of bounds", action, row+1)
+			return
+		}
+		indices = append(indices, m.choices[row].Index)
+	}
+	slices.Sort(indices)
+	_, err := mutate(indices)
+	m.finishMutation(err)
+}
+
+func (m *model) finishMutation(err error) {
+	m.mutationErr = err
+	if err == nil {
+		m.refreshFilter()
+	}
 }

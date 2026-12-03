@@ -1,38 +1,58 @@
 package cli
 
 import (
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"fmt"
+	"io"
+
+	"github.com/charmbracelet/colorprofile"
+	"github.com/gkarolyi/togodo/internal/theme"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 )
 
-// Presenter handles formatting and outputting command results
+// Presenter handles formatting and outputting command results.
 type Presenter struct {
-	formatter TodoFormatter
-	output    OutputWriter
+	styles theme.TodoStyles
+	out    io.Writer
 }
 
-func NewPresenter() *Presenter {
+func NewPresenter(out io.Writer) *Presenter {
 	return &Presenter{
-		formatter: NewLipglossFormatter(),
-		output:    NewStdoutWriter(),
+		styles: theme.DefaultTodoStyles(),
+		out:    colorprofile.NewWriter(out, nil),
 	}
 }
 
-// Print prints a single todo item
+// Print prints a single todo item.
 func (p *Presenter) Print(todo todotxtlib.Todo) error {
-	formatted := p.formatter.Format(todo)
-	p.WriteLine(formatted)
-	return nil
+	return p.WriteLine(p.styles.Render(todo))
 }
 
-// PrintList prints a list of todo items
+// PrintList prints a list of todo items.
 func (p *Presenter) PrintList(todos []todotxtlib.Todo) error {
-	formatted := p.formatter.FormatList(todos)
-	p.output.WriteLines(formatted)
+	for i, todo := range todos {
+		if err := p.printNumbered(todo, i+1); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
-// WriteLine writes a single line to the output
-func (p *Presenter) WriteLine(line string) error {
-	p.output.WriteLine(line)
+// PrintSearchResults prints matching todos with their original line numbers.
+func (p *Presenter) PrintSearchResults(results []todotxtlib.SearchResult) error {
+	for _, result := range results {
+		if err := p.printNumbered(result.Todo, result.Index+1); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+func (p *Presenter) printNumbered(todo todotxtlib.Todo, line int) error {
+	return p.WriteLine(p.styles.LineNumber.Render(fmt.Sprintf("%3d ", line)) + p.styles.Render(todo))
+}
+
+// WriteLine writes a single line to the output.
+func (p *Presenter) WriteLine(line string) error {
+	_, err := fmt.Fprintln(p.out, line)
+	return err
 }
