@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/gkarolyi/togodo/internal/cli"
-	"github.com/spf13/viper"
 )
 
 func TestNewRootCmd(t *testing.T) {
@@ -34,8 +33,6 @@ func TestFileFlagOverridesConfiguredPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	viper.Reset()
-	t.Cleanup(viper.Reset)
 	configDir := filepath.Join(home, ".config", "togodo")
 	if err := os.MkdirAll(configDir, 0755); err != nil {
 		t.Fatal(err)
@@ -61,7 +58,40 @@ func TestFileFlagOverridesConfiguredPath(t *testing.T) {
 	if !strings.Contains(out.String(), "Buy milk") {
 		t.Fatalf("list output = %q, want Buy milk", out.String())
 	}
-	if path := viper.GetString("todo_txt_path"); path != "~/.config" {
-		t.Fatalf("configured path = %q, want ~/.config", path)
+	out.Reset()
+	show := NewRootCmd(presenter)
+	show.SetArgs([]string{"config", "todo_txt_path"})
+	if err := show.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "todo_txt_path = ~/.config\n" {
+		t.Fatalf("configured path output = %q, want ~/.config", got)
+	}
+}
+
+func TestConfigPersistsTodoPath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+
+	var out bytes.Buffer
+	presenter := cli.NewPresenter(&out)
+	set := NewRootCmd(presenter)
+	set.SetArgs([]string{"config", "todo_txt_path", "~/chosen.txt"})
+	if err := set.Execute(); err != nil {
+		t.Fatal(err)
+	}
+
+	add := NewRootCmd(presenter)
+	add.SetArgs([]string{"add", "Buy milk"})
+	if err := add.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	content, err := os.ReadFile(filepath.Join(home, "chosen.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(content); got != "Buy milk\n" {
+		t.Fatalf("configured todo file = %q, want Buy milk", got)
 	}
 }

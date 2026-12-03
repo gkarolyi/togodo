@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 )
 
 func TestUpdateDisplaysSaveErrors(t *testing.T) {

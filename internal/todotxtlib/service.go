@@ -32,7 +32,7 @@ func (s *Service) AddTodos(texts []string) ([]Todo, error) {
 	working := s.workingStore()
 	addedTodos := make([]Todo, 0, len(texts))
 	for _, text := range texts {
-		for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 			if strings.TrimSpace(line) != "" {
 				addedTodos = append(addedTodos, working.Add(line))
 			}

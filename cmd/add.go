@@ -2,12 +2,12 @@ package cmd
 
 import (
 	"github.com/gkarolyi/togodo/internal/cli"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 	"github.com/spf13/cobra"
 )
 
-// NewAddCmd creates a new cobra command for adding todos.
-func NewAddCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
+// newAddCmd creates a new cobra command for adding todos.
+func newAddCmd(open openTodos, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "add [TASK]",
 		Short: "Add a new todo item to the list",
@@ -25,7 +25,7 @@ Buy bread"
 
 		Args:    cobra.MinimumNArgs(1),
 		Aliases: []string{"a"},
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: withTodos(open, func(service *todotxtlib.Service, args []string) error {
 			// Business logic - delegated to service
 			todos, err := service.AddTodos(args)
 			if err != nil {
@@ -34,9 +34,11 @@ Buy bread"
 
 			// Presentation logic - handled by presenter
 			for _, todo := range todos {
-				presenter.Print(todo)
+				if err := presenter.Print(todo); err != nil {
+					return err
+				}
 			}
 			return nil
-		},
+		}),
 	}
 }

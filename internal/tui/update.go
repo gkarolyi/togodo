@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/term"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 )
 
 // Run starts the TUI interface

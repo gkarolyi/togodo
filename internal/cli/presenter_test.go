@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 )
 
 func TestPresenterPrintListWritesToWriter(t *testing.T) {

@@ -4,12 +4,12 @@ import (
 	"strings"
 
 	"github.com/gkarolyi/togodo/internal/cli"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 	"github.com/spf13/cobra"
 )
 
-// NewListCmd creates a new cobra command for listing todos.
-func NewListCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
+// newListCmd creates a new cobra command for listing todos.
+func newListCmd(open openTodos, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list [FILTER]",
 		Short: "List and filter items in your todo.txt",
@@ -25,7 +25,7 @@ togodo list '@work'
 `,
 		Aliases: []string{"ls", "l"},
 		Args:    cobra.ArbitraryArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: withTodos(open, func(service *todotxtlib.Service, args []string) error {
 			searchQuery := strings.Join(args, " ")
 
 			// Business logic - delegated to service
@@ -33,6 +33,6 @@ togodo list '@work'
 
 			// Presentation logic - handled by presenter
 			return presenter.PrintSearchResults(todos)
-		},
+		}),
 	}
 }

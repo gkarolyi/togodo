@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gkarolyi/togodo/internal/cli"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 	"github.com/spf13/cobra"
 )
 
@@ -26,8 +26,8 @@ func parsePriorityArgs(args []string) ([]int, string, error) {
 	return indices, priority, nil
 }
 
-// NewPriCmd creates a new cobra command for setting priority.
-func NewPriCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
+// newPriCmd creates a new cobra command for setting priority.
+func newPriCmd(open openTodos, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "pri [LINE NUMBER]...",
 		Short: "Set the priority of a todo item",
@@ -42,7 +42,7 @@ togodo pri 1 2 3 B
 
 		Args:    cobra.MinimumNArgs(2),
 		Aliases: []string{"p"},
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: withTodos(open, func(service *todotxtlib.Service, args []string) error {
 			// Parse priority arguments
 			indices, priority, err := parsePriorityArgs(args)
 			if err != nil {
@@ -57,9 +57,11 @@ togodo pri 1 2 3 B
 
 			// Presentation logic - handled by presenter
 			for _, todo := range todos {
-				presenter.Print(todo)
+				if err := presenter.Print(todo); err != nil {
+					return err
+				}
 			}
 			return nil
-		},
+		}),
 	}
 }

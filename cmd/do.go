@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/gkarolyi/togodo/internal/cli"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 	"github.com/spf13/cobra"
 )
 
@@ -25,8 +25,8 @@ func parseLineNumbers(args []string) ([]int, error) {
 	return indices, nil
 }
 
-// NewDoCmd creates a new cobra command for toggling todos.
-func NewDoCmd(service *todotxtlib.Service, presenter *cli.Presenter) *cobra.Command {
+// newDoCmd creates a new cobra command for toggling todos.
+func newDoCmd(open openTodos, presenter *cli.Presenter) *cobra.Command {
 	return &cobra.Command{
 		Use:   "do [LINE NUMBER]...",
 		Short: "Toggle the done status of a todo item",
@@ -42,7 +42,7 @@ togodo do 1 2 3
 
 		Args:    cobra.MinimumNArgs(1),
 		Aliases: []string{"x"},
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: withTodos(open, func(service *todotxtlib.Service, args []string) error {
 			// Parse line numbers (convert from 1-based to 0-based)
 			indices, err := parseLineNumbers(args)
 			if err != nil {
@@ -57,9 +57,11 @@ togodo do 1 2 3
 
 			// Presentation logic - handled by presenter
 			for _, todo := range todos {
-				presenter.Print(todo)
+				if err := presenter.Print(todo); err != nil {
+					return err
+				}
 			}
 			return nil
-		},
+		}),
 	}
 }

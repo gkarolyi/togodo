@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/gkarolyi/togodo/internal/cli"
-	"github.com/gkarolyi/togodo/todotxtlib"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 )
 
 // testTodos returns a slice of test todos for use in tests
@@ -70,7 +70,9 @@ func assertContains(tb testing.TB, text, substring string) {
 func executeListForTest(t testing.TB, service *todotxtlib.Service, searchQuery string) string {
 	t.Helper()
 	var out bytes.Buffer
-	command := NewListCmd(service, cli.NewPresenter(&out))
+	command := newListCmd(func() (*todotxtlib.Service, error) {
+		return service, nil
+	}, cli.NewPresenter(&out))
 	if searchQuery != "" {
 		command.SetArgs([]string{searchQuery})
 	} else {

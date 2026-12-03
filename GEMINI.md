@@ -23,7 +23,7 @@ The project is structured into several packages:
 
 - `main.go`: The application entry point.
 - `cmd/`: Contains the implementation of the CLI commands (e.g., `add`, `list`, `do`).
-- `todotxtlib/`: The core logic for parsing and managing `todo.txt` files.
+- `internal/todotxtlib/`: The core logic for parsing and managing `todo.txt` files.
 - `tui/`: The implementation of the interactive TUI.
 - `cli/`: Formatting and presentation logic for the CLI output.
 
@@ -72,4 +72,4 @@ go test -v ./...
 - **Testing:** The project has a strong emphasis on testing. New features should include both unit and integration tests.
 - **Atomic Commits:** Commits should be small and atomic, with each commit representing a single, complete feature.
 - **Code Style:** Follow the existing code style and architectural patterns.
-- **Error Handling:** Use the custom error types defined in `todotxtlib/errors.go`.
+- **Error Handling:** Return and wrap errors with context at package boundaries.

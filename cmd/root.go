@@ -26,53 +26,60 @@ import (
 
 	"github.com/gkarolyi/togodo/internal/cli"
 	"github.com/gkarolyi/togodo/internal/config"
+	"github.com/gkarolyi/togodo/internal/todotxtlib"
 	"github.com/gkarolyi/togodo/internal/tui"
-	"github.com/gkarolyi/togodo/todotxtlib"
 	"github.com/spf13/cobra"
 )
 
 // NewRootCmd creates the root command and its subcommands.
 func NewRootCmd(presenter *cli.Presenter) *cobra.Command {
-	var service todotxtlib.Service
-	configCmd := NewConfigCmd(presenter)
+	var file string
+	open := func() (*todotxtlib.Service, error) {
+		settings, err := config.Load()
+		if err != nil {
+			return nil, err
+		}
+		path := settings.TodoPath()
+		if file != "" {
+			path = config.ExpandHome(file)
+		}
+		service, err := todotxtlib.OpenService(path)
+		if err != nil {
+			return nil, fmt.Errorf("open todo file %q: %w", path, err)
+		}
+		return service, nil
+	}
+
 	rootCmd := &cobra.Command{
 		Use:   "togodo",
 		Short: "A CLI tool for managing your todo.txt",
 		Long:  `togodo is a CLI tool for managing your todo.txt file.`,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return tui.Run(&service)
-		},
+		RunE: withTodos(open, func(service *todotxtlib.Service, _ []string) error {
+			return tui.Run(service)
+		}),
 	}
 
-	var file string
 	rootCmd.PersistentFlags().StringVarP(&file, "file", "f", "", "Specify the todo.txt file to use")
-	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
-		if err := config.InitConfig(); err != nil {
-			return fmt.Errorf("initialize config: %w", err)
-		}
-		if cmd == configCmd {
-			return nil
-		}
-		path := config.GetTodoTxtPath()
-		if file != "" {
-			path = config.ExpandHome(file)
-		}
-		opened, err := todotxtlib.OpenService(path)
-		if err != nil {
-			return fmt.Errorf("open todo file %q: %w", path, err)
-		}
-		service = *opened
-		return nil
-	}
-
 	rootCmd.AddCommand(
-		NewAddCmd(&service, presenter),
-		NewDoCmd(&service, presenter),
-		NewListCmd(&service, presenter),
-		NewPriCmd(&service, presenter),
-		NewTidyCmd(&service, presenter),
-		configCmd,
+		newAddCmd(open, presenter),
+		newDoCmd(open, presenter),
+		newListCmd(open, presenter),
+		newPriCmd(open, presenter),
+		newTidyCmd(open, presenter),
+		newConfigCmd(presenter),
 	)
 
 	return rootCmd
+}
+
+type openTodos func() (*todotxtlib.Service, error)
+
+func withTodos(open openTodos, run func(*todotxtlib.Service, []string) error) func(*cobra.Command, []string) error {
+	return func(_ *cobra.Command, args []string) error {
+		service, err := open()
+		if err != nil {
+			return err
+		}
+		return run(service, args)
+	}
 }
