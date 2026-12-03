@@ -57,11 +57,11 @@ func NewRootCmd(presenter *cli.Presenter) *cobra.Command {
 		if file != "" {
 			path = config.ExpandHome(file)
 		}
-		store, err := todotxtlib.NewFileStore(path)
+		opened, err := todotxtlib.OpenService(path)
 		if err != nil {
 			return fmt.Errorf("open todo file %q: %w", path, err)
 		}
-		service = *todotxtlib.NewService(store)
+		service = *opened
 		return nil
 	}
 

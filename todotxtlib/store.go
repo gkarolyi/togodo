@@ -3,33 +3,58 @@ package todotxtlib
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"sort"
 )
 
 // Store holds todos and knows how to save them.
-type Store struct {
+type todoStore struct {
 	todos []Todo
 	save  func([]Todo) error
+	path  string
+	file  *fileSnapshot
 }
 
-// NewStore creates a store with pre-loaded todos and an optional save function.
-func NewStore(todos []Todo, save func([]Todo) error) *Store {
-	return &Store{todos: append([]Todo(nil), todos...), save: save}
+// newStore creates a store with pre-loaded todos and an optional save function.
+func newStore(todos []Todo, save func([]Todo) error) *todoStore {
+	return &todoStore{todos: cloneTodos(todos), save: save}
 }
 
-// NewFileStore creates a store backed by a todo.txt file.
-func NewFileStore(path string) (*Store, error) {
-	todos, err := ReadTodoFile(path)
+func (s *todoStore) copy() *todoStore {
+	working := *s
+	working.todos = cloneTodos(s.todos)
+	return &working
+}
+
+// openStore creates a store backed by a todo.txt file.
+func openStore(path string) (*todoStore, error) {
+	snapshot, err := readFileSnapshot(path)
 	if err != nil {
 		return nil, err
 	}
 
-	return NewStore(todos, func(todos []Todo) error {
-		return WriteTodoFile(path, todos)
-	}), nil
+	todos, err := ReadTodos(bytes.NewReader(snapshot.data))
+	if err != nil {
+		return nil, err
+	}
+	return &todoStore{todos: todos, path: path, file: &snapshot}, nil
 }
 
-func (s *Store) get(index int) (*Todo, error) {
+func cloneTodo(todo Todo) Todo {
+	todo.Projects = slices.Clone(todo.Projects)
+	todo.Contexts = slices.Clone(todo.Contexts)
+	return todo
+}
+
+func cloneTodos(todos []Todo) []Todo {
+	result := slices.Clone(todos)
+	for i, todo := range result {
+		result[i] = cloneTodo(todo)
+	}
+	return result
+}
+
+func (s *todoStore) get(index int) (*Todo, error) {
 	if index < 0 || index >= len(s.todos) {
 		return nil, fmt.Errorf("index out of bounds")
 	}
@@ -37,14 +62,14 @@ func (s *Store) get(index int) (*Todo, error) {
 }
 
 // Add adds a todo to the store.
-func (s *Store) Add(todoText string) Todo {
+func (s *todoStore) Add(todoText string) Todo {
 	newTodo := NewTodo(todoText)
 	s.todos = append(s.todos, newTodo)
-	return newTodo
+	return cloneTodo(newTodo)
 }
 
 // Remove removes a todo from the store.
-func (s *Store) Remove(index int) (Todo, error) {
+func (s *todoStore) Remove(index int) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
@@ -56,158 +81,158 @@ func (s *Store) Remove(index int) (Todo, error) {
 }
 
 // Update updates a todo in the store.
-func (s *Store) Update(index int, todo Todo) (Todo, error) {
+func (s *todoStore) Update(index int, todo Todo) (Todo, error) {
 	current, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
-	*current = todo
-	return todo, nil
+	*current = cloneTodo(todo)
+	return cloneTodo(todo), nil
 }
 
 // ToggleDone toggles the done status of a todo.
-func (s *Store) ToggleDone(index int) (Todo, error) {
+func (s *todoStore) ToggleDone(index int) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.ToggleDone()
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // SetPriority sets the priority of a todo.
-func (s *Store) SetPriority(index int, priority string) (Todo, error) {
+func (s *todoStore) SetPriority(index int, priority string) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.SetPriority(priority)
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // SetContexts sets the contexts of a todo.
-func (s *Store) SetContexts(index int, contexts []string) (Todo, error) {
+func (s *todoStore) SetContexts(index int, contexts []string) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.SetContexts(contexts)
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // SetProjects sets the projects of a todo.
-func (s *Store) SetProjects(index int, projects []string) (Todo, error) {
+func (s *todoStore) SetProjects(index int, projects []string) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.SetProjects(projects)
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // AddContext adds a context to a todo if it doesn't already exist.
-func (s *Store) AddContext(index int, context string) (Todo, error) {
+func (s *todoStore) AddContext(index int, context string) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.AddContext(context)
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // AddProject adds a project to a todo if it doesn't already exist.
-func (s *Store) AddProject(index int, project string) (Todo, error) {
+func (s *todoStore) AddProject(index int, project string) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.AddProject(project)
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // RemoveContext removes a context from a todo.
-func (s *Store) RemoveContext(index int, context string) (Todo, error) {
+func (s *todoStore) RemoveContext(index int, context string) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.RemoveContext(context)
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // RemoveProject removes a project from a todo.
-func (s *Store) RemoveProject(index int, project string) (Todo, error) {
+func (s *todoStore) RemoveProject(index int, project string) (Todo, error) {
 	todo, err := s.get(index)
 	if err != nil {
 		return Todo{}, err
 	}
 
 	todo.RemoveProject(project)
-	return *todo, nil
+	return cloneTodo(*todo), nil
 }
 
 // Filter returns todos that match all the specified criteria.
-func (s *Store) Filter(filter Filter) []Todo {
-	return filter.Apply(s.todos)
+func (s *todoStore) Filter(filter Filter) []Todo {
+	return cloneTodos(filter.Apply(s.todos))
 }
 
 // Search returns todos that match the search query. If the query is empty, it returns all todos.
-func (s *Store) Search(query string) []Todo {
+func (s *todoStore) Search(query string) []Todo {
 	if query == "" {
 		return s.ListAll()
 	}
 
 	filter := Filter{Text: query}
-	return filter.Apply(s.todos)
+	return s.Filter(filter)
 }
 
 // Sort sorts the todos in the store according to the specified criteria.
-func (s *Store) Sort(sort Sort) {
+func (s *todoStore) Sort(sort Sort) {
 	sort.Apply(s.todos)
 }
 
 // SortDefault sorts the todos in the store in default order, with done todos at the bottom.
-func (s *Store) SortDefault() {
+func (s *todoStore) SortDefault() {
 	NewDefaultSort().Apply(s.todos)
 }
 
 // ListAll returns all todos.
-func (s *Store) ListAll() []Todo {
-	return s.todos
+func (s *todoStore) ListAll() []Todo {
+	return cloneTodos(s.todos)
 }
 
 // ListTodos returns all todos that are not done.
-func (s *Store) ListTodos() []Todo {
+func (s *todoStore) ListTodos() []Todo {
 	notDone := []Todo{}
 	for _, todo := range s.todos {
 		if !todo.Done {
-			notDone = append(notDone, todo)
+			notDone = append(notDone, cloneTodo(todo))
 		}
 	}
 	return notDone
 }
 
 // ListDone returns all done todos.
-func (s *Store) ListDone() []Todo {
+func (s *todoStore) ListDone() []Todo {
 	done := []Todo{}
 	for _, todo := range s.todos {
 		if todo.Done {
-			done = append(done, todo)
+			done = append(done, cloneTodo(todo))
 		}
 	}
 	return done
 }
 
 // ListProjects returns all unique projects sorted alphabetically.
-func (s *Store) ListProjects() []string {
+func (s *todoStore) ListProjects() []string {
 	projectMap := make(map[string]struct{})
 	for _, todo := range s.todos {
 		for _, project := range todo.Projects {
@@ -225,7 +250,7 @@ func (s *Store) ListProjects() []string {
 }
 
 // ListContexts returns all unique contexts sorted alphabetically.
-func (s *Store) ListContexts() []string {
+func (s *todoStore) ListContexts() []string {
 	contextMap := make(map[string]struct{})
 	for _, todo := range s.todos {
 		for _, context := range todo.Contexts {
@@ -243,15 +268,18 @@ func (s *Store) ListContexts() []string {
 }
 
 // Save saves the todos using the configured save function.
-func (s *Store) Save() error {
+func (s *todoStore) Save() error {
+	if s.file != nil {
+		return s.saveFile()
+	}
 	if s.save == nil {
 		return nil
 	}
-	return s.save(s.todos)
+	return s.save(cloneTodos(s.todos))
 }
 
 // WriteToString returns the todos as a string representation.
-func (s *Store) WriteToString() string {
+func (s *todoStore) WriteToString() string {
 	var buffer bytes.Buffer
 	// Writing to a bytes.Buffer cannot return an error.
 	_ = WriteTodos(&buffer, s.todos)

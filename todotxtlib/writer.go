@@ -9,6 +9,10 @@ import (
 
 // WriteTodoFile overwrites path with todos in todo.txt format.
 func WriteTodoFile(path string, todos []Todo) error {
+	return writeTodoFile(path, todos, nil)
+}
+
+func writeTodoFile(path string, todos []Todo, beforeRename func(os.FileInfo) error) error {
 	mode := os.FileMode(0600)
 	info, err := os.Lstat(path)
 	if err == nil {
@@ -43,8 +47,18 @@ func WriteTodoFile(path string, todos []Todo) error {
 		file.Close()
 		return err
 	}
+	info, err = file.Stat()
+	if err != nil {
+		file.Close()
+		return err
+	}
 	if err := file.Close(); err != nil {
 		return err
+	}
+	if beforeRename != nil {
+		if err := beforeRename(info); err != nil {
+			return err
+		}
 	}
 	return os.Rename(file.Name(), path)
 }

@@ -19,6 +19,7 @@ type model struct {
 	selected    map[int]struct{}
 	service     *todotxtlib.Service
 	mutationErr error
+	fileErr     error
 
 	filtering bool
 	filter    string
@@ -43,5 +44,5 @@ func initialModel(service *todotxtlib.Service) model {
 }
 
 func (m model) Init() tea.Cmd {
-	return nil
+	return m.checkFile()
 }

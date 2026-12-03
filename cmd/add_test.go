@@ -3,13 +3,10 @@ package cmd
 import (
 	"strings"
 	"testing"
-
-	"github.com/gkarolyi/togodo/todotxtlib"
 )
 
 func TestAddCmd_SingleTask(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-	service := todotxtlib.NewService(store)
+	service, buf := setupEmptyTestService(t)
 
 	// Test adding a single task
 	todos, err := service.AddTodos([]string{"(A) new task +project @context"})
@@ -21,7 +18,7 @@ func TestAddCmd_SingleTask(t *testing.T) {
 	}
 
 	// Verify the task was saved
-	output := store.WriteToString()
+	output := buf.String()
 
 	expectedOutput := "(A) new task +project @context\n"
 	if output != expectedOutput {
@@ -30,8 +27,7 @@ func TestAddCmd_SingleTask(t *testing.T) {
 }
 
 func TestAddCmd_MultipleTasks(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-	service := todotxtlib.NewService(store)
+	service, buf := setupEmptyTestService(t)
 
 	todos, err := service.AddTodos([]string{
 		"(A) first task +project1 @context1",
@@ -47,7 +43,7 @@ func TestAddCmd_MultipleTasks(t *testing.T) {
 	}
 
 	// Check that tasks are in correct sorted order
-	output := store.WriteToString()
+	output := buf.String()
 
 	lines := strings.Split(strings.TrimSpace(output), "\n")
 	expectedOrder := []string{
@@ -68,8 +64,7 @@ func TestAddCmd_MultipleTasks(t *testing.T) {
 }
 
 func TestAddCmd_EmptyArgs(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-	service := todotxtlib.NewService(store)
+	service, buf := setupEmptyTestService(t)
 
 	// Test adding with empty args (should not add anything)
 	todos, err := service.AddTodos([]string{})
@@ -81,7 +76,7 @@ func TestAddCmd_EmptyArgs(t *testing.T) {
 	}
 
 	// Verify no tasks were added
-	output := store.WriteToString()
+	output := buf.String()
 
 	expectedOutput := ""
 	if output != expectedOutput {
@@ -90,8 +85,7 @@ func TestAddCmd_EmptyArgs(t *testing.T) {
 }
 
 func TestAddCmd_SortingBehavior(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-	service := todotxtlib.NewService(store)
+	service, buf := setupEmptyTestService(t)
 
 	// Add tasks in mixed priority order
 	tasks := []string{
@@ -107,7 +101,7 @@ func TestAddCmd_SortingBehavior(t *testing.T) {
 	}
 
 	// Verify the actual order using output
-	output := store.WriteToString()
+	output := buf.String()
 
 	lines := strings.Split(strings.TrimSpace(output), "\n")
 	expectedOrder := []string{
@@ -129,30 +123,28 @@ func TestAddCmd_SortingBehavior(t *testing.T) {
 }
 
 func TestAddCmd_MultilineString(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-	service := todotxtlib.NewService(store)
+	service, buf := setupEmptyTestService(t)
 
-	// Test adding a task that contains newlines (should be treated as one task)
-	todos, err := service.AddTodos([]string{"(A) task with\nnewline characters\nin the text"})
+	// Test adding a task that contains newlines
+	todos, err := service.AddTodos([]string{"(A) task with\r\nnewline characters\n\nin the text"})
 	assertNoError(t, err)
 
-	// Verify one todo was returned
-	if len(todos) != 1 {
-		t.Fatalf("Expected 1 todo, got %d", len(todos))
+	// Verify each line is returned as a separate todo.
+	if len(todos) != 3 || todos[0].Text != "(A) task with" || todos[1].Text != "newline characters" || todos[2].Text != "in the text" {
+		t.Fatalf("unexpected added todos: %v", todos)
 	}
 
-	// Verify only one task was added
-	output := store.WriteToString()
+	// Verify the persisted lines.
+	output := buf.String()
 
-	expectedOutput := "(A) task with\nnewline characters\nin the text\n"
+	expectedOutput := "(A) task with\nin the text\nnewline characters\n"
 	if output != expectedOutput {
 		t.Errorf("Expected output:\n%s\nGot:\n%s", expectedOutput, output)
 	}
 }
 
 func TestAddCmd_DuplicateTasks(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-	service := todotxtlib.NewService(store)
+	service, buf := setupEmptyTestService(t)
 
 	// Test adding duplicate tasks
 	todos, err := service.AddTodos([]string{
@@ -167,7 +159,7 @@ func TestAddCmd_DuplicateTasks(t *testing.T) {
 	}
 
 	// Verify both duplicate tasks were added
-	output := store.WriteToString()
+	output := buf.String()
 
 	expectedOutput := "(A) duplicate task +project @context\n" +
 		"(A) duplicate task +project @context\n"

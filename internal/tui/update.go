@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
-	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/term"
@@ -27,6 +27,12 @@ func newProgram(service *todotxtlib.Service, options ...tea.ProgramOption) *tea.
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case fileChecked:
+		m.fileErr = msg.err
+		if msg.err == nil && m.service.ApplyFileUpdate(msg.update) {
+			m.refreshFilter()
+		}
+		return m, m.checkFile()
 	case tea.KeyPressMsg:
 		key := msg.String()
 		if msg.Code == tea.KeySpace && msg.Mod == 0 {
@@ -34,17 +40,19 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// If we're setting priority, handle priority keys
 		if m.setting {
-			switch key {
-			case "esc":
+			if key == "esc" {
 				m.setting = false
 				return m, nil
-			case "a", "b", "c", "d", "A", "B", "C", "D":
-				priority := strings.ToUpper(key)
+			}
+			if key == "0" || (len(key) == 1 && (key[0] >= 'a' && key[0] <= 'z' || key[0] >= 'A' && key[0] <= 'Z')) {
+				priority := key
+				if key == "0" {
+					priority = ""
+				}
 				m.updateSelected("set priority", func(indices []int) ([]todotxtlib.Todo, error) {
 					return m.service.SetPriorities(indices, priority)
 				})
 				m.setting = false
-				return m, nil
 			}
 			return m, nil
 		}
@@ -162,6 +170,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	return m, nil
+}
+
+type fileChecked struct {
+	update todotxtlib.FileUpdate
+	err    error
+}
+
+func (m model) checkFile() tea.Cmd {
+	check := m.service.FileCheck()
+	if check == nil {
+		return nil
+	}
+	return tea.Tick(100*time.Millisecond, func(time.Time) tea.Msg {
+		update, err := check()
+		return fileChecked{update: update, err: err}
+	})
 }
 
 func (m *model) refreshFilter() {

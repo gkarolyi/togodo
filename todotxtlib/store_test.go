@@ -8,7 +8,7 @@ import (
 )
 
 func TestNewStore(t *testing.T) {
-	store := NewStore([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
+	store := newStore([]Todo{{Text: "Test todo 1"}, {Text: "Test todo 2"}}, nil)
 
 	todos := store.ListAll()
 	if len(todos) != 2 {
@@ -18,9 +18,9 @@ func TestNewStore(t *testing.T) {
 
 func TestNewFileStore(t *testing.T) {
 	t.Run("creates store for missing file", func(t *testing.T) {
-		store, err := NewFileStore(filepath.Join(t.TempDir(), "todo.txt"))
+		store, err := openStore(filepath.Join(t.TempDir(), "todo.txt"))
 		if err != nil {
-			t.Fatalf("NewFileStore() error = %v, want nil", err)
+			t.Fatalf("openStore() error = %v, want nil", err)
 		}
 
 		todos := store.ListAll()
@@ -35,9 +35,9 @@ func TestNewFileStore(t *testing.T) {
 			t.Fatalf("WriteTodoFile() error = %v", err)
 		}
 
-		store, err := NewFileStore(path)
+		store, err := openStore(path)
 		if err != nil {
-			t.Fatalf("NewFileStore() error = %v, want nil", err)
+			t.Fatalf("openStore() error = %v, want nil", err)
 		}
 
 		todos := store.ListAll()
@@ -466,7 +466,7 @@ func TestStore_ListContexts(t *testing.T) {
 func TestStore_Save(t *testing.T) {
 	t.Run("saves todos to buffer", func(t *testing.T) {
 		var buf bytes.Buffer
-		store := NewStore(nil, func(todos []Todo) error {
+		store := newStore(nil, func(todos []Todo) error {
 			buf.Reset()
 			return WriteTodos(&buf, todos)
 		})

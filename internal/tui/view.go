@@ -46,6 +46,9 @@ func (m model) View() tea.View {
 	if m.mutationErr != nil {
 		mainView += fmt.Sprintf("\n%v\n", m.mutationErr)
 	}
+	if m.fileErr != nil {
+		mainView += fmt.Sprintf("\nCould not refresh todo file: %v\n", m.fileErr)
+	}
 
 	// If we're setting priority, show the priority overlay
 	if m.setting {
@@ -53,8 +56,8 @@ func (m model) View() tea.View {
 		height := 3
 
 		popup := stylePrimaryBold.Render("Set Priority") + "\n"
-		popup += "Press A-D to set priority, ESC to cancel" + "\n"
-		popup += styleHelp.Render("(A is highest, D is lowest)")
+		popup += "A–Z to set priority, 0 to clear" + "\n"
+		popup += styleHelp.Render("Esc to cancel")
 
 		overlay := stylePrimary.
 			Width(width).

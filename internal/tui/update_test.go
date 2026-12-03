@@ -14,10 +14,10 @@ func TestUpdateDisplaysSaveErrors(t *testing.T) {
 	for _, action := range []string{"add", "toggle", "priority"} {
 		t.Run(action, func(t *testing.T) {
 			saveErr := errors.New("disk full")
-			store := todotxtlib.NewStore([]todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")}, func([]todotxtlib.Todo) error {
+			service := todotxtlib.NewService([]todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")}, func([]todotxtlib.Todo) error {
 				return saveErr
 			})
-			m := initialModel(todotxtlib.NewService(store))
+			m := initialModel(service)
 			m.selected[0] = struct{}{}
 			key := tea.KeyPressMsg{Code: 'x', Text: "x"}
 			switch action {
@@ -34,8 +34,8 @@ func TestUpdateDisplaysSaveErrors(t *testing.T) {
 			if !strings.Contains(updated.View().Content, "failed to save todos: disk full") {
 				t.Fatalf("View() did not display the save error: %q", updated.View().Content)
 			}
-			if got := store.WriteToString(); got != "Buy milk\n" {
-				t.Fatalf("failed save changed the store to %q", got)
+			if got := service.SearchTodos(""); len(got) != 1 || got[0].Text != "Buy milk" {
+				t.Fatalf("failed save changed the todos to %v", got)
 			}
 
 			saveErr = nil
@@ -58,8 +58,8 @@ func TestUpdateReportsInvalidSelections(t *testing.T) {
 	} {
 		t.Run(tc.action, func(t *testing.T) {
 			var buf bytes.Buffer
-			store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
-			m := initialModel(todotxtlib.NewService(store))
+			service, saves := savingService(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
+			m := initialModel(service)
 			m.selected[1] = struct{}{}
 			m.setting = tc.key == 'a'
 			key := tea.KeyPressMsg{Code: tc.key, Text: string(tc.key)}
@@ -94,9 +94,9 @@ func TestUpdateReportsInvalidSelections(t *testing.T) {
 
 func TestUpdateToggleSavesStore(t *testing.T) {
 	var buf bytes.Buffer
-	store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
+	service, saves := savingService(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
 
-	m := initialModel(todotxtlib.NewService(store))
+	m := initialModel(service)
 	m.selected[0] = struct{}{}
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
@@ -107,11 +107,11 @@ func TestUpdateToggleSavesStore(t *testing.T) {
 
 func TestUpdateToggleTargetsFilteredTodo(t *testing.T) {
 	var buf bytes.Buffer
-	store, saves := savingStore(&buf, []todotxtlib.Todo{
+	service, saves := savingService(&buf, []todotxtlib.Todo{
 		todotxtlib.NewTodo("Buy milk"),
 		todotxtlib.NewTodo("Buy eggs"),
 	})
-	m := initialModel(todotxtlib.NewService(store))
+	m := initialModel(service)
 	m.filter = "eggs"
 	m.refreshFilter()
 
@@ -127,9 +127,9 @@ func TestUpdateToggleTargetsFilteredTodo(t *testing.T) {
 
 func TestUpdateAddSavesStore(t *testing.T) {
 	var buf bytes.Buffer
-	store, saves := savingStore(&buf, nil)
+	service, saves := savingService(&buf, nil)
 
-	m := initialModel(todotxtlib.NewService(store))
+	m := initialModel(service)
 	m.adding = true
 	m.input.SetValue("Buy milk")
 
@@ -141,9 +141,9 @@ func TestUpdateAddSavesStore(t *testing.T) {
 
 func TestUpdateSetPrioritySavesStore(t *testing.T) {
 	var buf bytes.Buffer
-	store, saves := savingStore(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
+	service, saves := savingService(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("Buy milk")})
 
-	m := initialModel(todotxtlib.NewService(store))
+	m := initialModel(service)
 	m.setting = true
 	m.selected[0] = struct{}{}
 
@@ -153,14 +153,24 @@ func TestUpdateSetPrioritySavesStore(t *testing.T) {
 	assertSaved(t, saves, buf.String(), "(A) Buy milk\n")
 }
 
-func savingStore(buf *bytes.Buffer, todos []todotxtlib.Todo) (*todotxtlib.Store, *int) {
+func savingService(buf *bytes.Buffer, todos []todotxtlib.Todo) (*todotxtlib.Service, *int) {
 	saves := 0
-	store := todotxtlib.NewStore(todos, func(todos []todotxtlib.Todo) error {
+	service := todotxtlib.NewService(todos, func(todos []todotxtlib.Todo) error {
 		saves++
 		buf.Reset()
 		return todotxtlib.WriteTodos(buf, todos)
 	})
-	return store, &saves
+	return service, &saves
+}
+
+func TestUpdateClearsPriority(t *testing.T) {
+	var buf bytes.Buffer
+	service, saves := savingService(&buf, []todotxtlib.Todo{todotxtlib.NewTodo("(Z) Milk")})
+	m := initialModel(service)
+	m.selected[0] = struct{}{}
+	m.setting = true
+	m.Update(tea.KeyPressMsg{Code: '0', Text: "0"})
+	assertSaved(t, saves, buf.String(), "Milk\n")
 }
 
 func assertSaved(t *testing.T, saves *int, got, want string) {

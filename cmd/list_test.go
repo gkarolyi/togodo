@@ -5,10 +5,10 @@ import (
 )
 
 func TestExecuteList_AllTasks(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test listing all tasks with empty search query
-	output := executeListForTest(t, store, "")
+	output := executeListForTest(t, service, "")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   2 (B) test todo 2 +project1 @context2
@@ -20,10 +20,10 @@ func TestExecuteList_AllTasks(t *testing.T) {
 }
 
 func TestExecuteList_FilterByContext(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filtering by context
-	output := executeListForTest(t, store, "@context1")
+	output := executeListForTest(t, service, "@context1")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   3 x (C) test todo 3 +project1 @context1`
@@ -34,10 +34,10 @@ func TestExecuteList_FilterByContext(t *testing.T) {
 }
 
 func TestExecuteList_FilterByProject(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filtering by project
-	output := executeListForTest(t, store, "+project1")
+	output := executeListForTest(t, service, "+project1")
 
 	expected := `  2 (B) test todo 2 +project1 @context2
   3 x (C) test todo 3 +project1 @context1`
@@ -48,10 +48,10 @@ func TestExecuteList_FilterByProject(t *testing.T) {
 }
 
 func TestExecuteList_FilterByPriority(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filtering by priority
-	output := executeListForTest(t, store, "(A)")
+	output := executeListForTest(t, service, "(A)")
 
 	expected := `  1 (A) test todo 1 +project2 @context1`
 
@@ -61,10 +61,10 @@ func TestExecuteList_FilterByPriority(t *testing.T) {
 }
 
 func TestExecuteList_FilterByKeyword(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filtering by keyword
-	output := executeListForTest(t, store, "todo")
+	output := executeListForTest(t, service, "todo")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   2 (B) test todo 2 +project1 @context2
@@ -76,10 +76,10 @@ func TestExecuteList_FilterByKeyword(t *testing.T) {
 }
 
 func TestExecuteList_NoMatches(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filtering with query that matches nothing
-	output := executeListForTest(t, store, "nonexistent")
+	output := executeListForTest(t, service, "nonexistent")
 
 	expected := ``
 
@@ -89,10 +89,10 @@ func TestExecuteList_NoMatches(t *testing.T) {
 }
 
 func TestExecuteList_EmptyStore(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
+	service, _ := setupEmptyTestService(t)
 
 	// Test listing from empty store
-	output := executeListForTest(t, store, "")
+	output := executeListForTest(t, service, "")
 
 	expected := ``
 
@@ -102,10 +102,10 @@ func TestExecuteList_EmptyStore(t *testing.T) {
 }
 
 func TestExecuteList_MultipleFilters(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filtering with multiple terms
-	output := executeListForTest(t, store, "test todo")
+	output := executeListForTest(t, service, "test todo")
 
 	expected := `  1 (A) test todo 1 +project2 @context1
   2 (B) test todo 2 +project1 @context2
@@ -117,14 +117,10 @@ func TestExecuteList_MultipleFilters(t *testing.T) {
 }
 
 func TestExecuteList_CaseSensitiveSearch(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-
-	// Add tasks with different cases
-	store.Add("Task with UPPERCASE")
-	store.Add("task with lowercase")
+	service, _ := setupEmptyTestService(t, "Task with UPPERCASE", "task with lowercase")
 
 	// Test case sensitive search
-	output := executeListForTest(t, store, "UPPERCASE")
+	output := executeListForTest(t, service, "UPPERCASE")
 
 	expected := `  1 Task with UPPERCASE`
 
@@ -134,10 +130,10 @@ func TestExecuteList_CaseSensitiveSearch(t *testing.T) {
 }
 
 func TestExecuteList_FilterDoneTasks(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filtering for done tasks
-	output := executeListForTest(t, store, "x ")
+	output := executeListForTest(t, service, "x ")
 
 	expected := `  3 x (C) test todo 3 +project1 @context1`
 
@@ -147,13 +143,10 @@ func TestExecuteList_FilterDoneTasks(t *testing.T) {
 }
 
 func TestExecuteList_FilterSpecialCharacters(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-
-	// Add task with special characters
-	store.Add("Email user@domain.com about +project due:2024-12-31")
+	service, _ := setupEmptyTestService(t, "Email user@domain.com about +project due:2024-12-31")
 
 	// Test filtering by email
-	output := executeListForTest(t, store, "user@domain.com")
+	output := executeListForTest(t, service, "user@domain.com")
 
 	expected := `  1 Email user@domain.com about +project due:2024-12-31`
 
@@ -163,15 +156,10 @@ func TestExecuteList_FilterSpecialCharacters(t *testing.T) {
 }
 
 func TestExecuteList_FilterByDueDate(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-
-	// Add tasks with due dates
-	store.Add("Task 1 due:2024-12-31")
-	store.Add("Task 2 due:2024-01-01")
-	store.Add("Task 3 no due date")
+	service, _ := setupEmptyTestService(t, "Task 1 due:2024-12-31", "Task 2 due:2024-01-01", "Task 3 no due date")
 
 	// Test filtering by due date
-	output := executeListForTest(t, store, "due:2024")
+	output := executeListForTest(t, service, "due:2024")
 
 	expected := `  1 Task 1 due:2024-12-31
   2 Task 2 due:2024-01-01`
@@ -182,10 +170,10 @@ func TestExecuteList_FilterByDueDate(t *testing.T) {
 }
 
 func TestExecuteList_WhitespaceInFilter(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test filter with leading/trailing whitespace
-	output := executeListForTest(t, store, "  test todo  ")
+	output := executeListForTest(t, service, "  test todo  ")
 
 	// Should find no matches since the exact string "  test todo  " doesn't exist
 	expected := ``
@@ -196,14 +184,10 @@ func TestExecuteList_WhitespaceInFilter(t *testing.T) {
 }
 
 func TestExecuteList_QuotedFilter(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-
-	// Add task with exact phrase
-	store.Add("test todo with exact phrase")
-	store.Add("test different todo phrase")
+	service, _ := setupEmptyTestService(t, "test todo with exact phrase", "test different todo phrase")
 
 	// Test filtering for exact phrase
-	output := executeListForTest(t, store, "exact phrase")
+	output := executeListForTest(t, service, "exact phrase")
 
 	expected := `  1 test todo with exact phrase`
 
@@ -213,16 +197,10 @@ func TestExecuteList_QuotedFilter(t *testing.T) {
 }
 
 func TestExecuteList_PriorityOrdering(t *testing.T) {
-	store, _ := setupEmptyTestStore(t)
-
-	// Add tasks with different priorities
-	store.Add("(C) low priority")
-	store.Add("(A) high priority")
-	store.Add("(B) medium priority")
-	store.Add("no priority")
+	service, _ := setupEmptyTestService(t, "(C) low priority", "(A) high priority", "(B) medium priority", "no priority")
 
 	// Test listing all tasks to verify ordering
-	output := executeListForTest(t, store, "")
+	output := executeListForTest(t, service, "")
 
 	expected := `  1 (C) low priority
   2 (A) high priority
@@ -235,10 +213,10 @@ func TestExecuteList_PriorityOrdering(t *testing.T) {
 }
 
 func TestExecuteList_Integration(t *testing.T) {
-	store, _ := setupTestStore(t)
+	service, _ := setupTestService(t)
 
 	// Test full integration with complex filter
-	output := executeListForTest(t, store, "+project1")
+	output := executeListForTest(t, service, "+project1")
 
 	expected := `  2 (B) test todo 2 +project1 @context2
   3 x (C) test todo 3 +project1 @context1`

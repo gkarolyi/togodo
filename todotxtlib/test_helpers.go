@@ -16,23 +16,23 @@ func createTestTodos() []Todo {
 }
 
 // setupEmptyTestStore creates a new Store with an empty buffer for testing.
-func setupEmptyTestStore(tb testing.TB) (*Store, *bytes.Buffer) {
+func setupEmptyTestStore(tb testing.TB) (*todoStore, *bytes.Buffer) {
 	var buf bytes.Buffer
-	return NewStore(nil, func(todos []Todo) error {
+	return newStore(nil, func(todos []Todo) error {
 		buf.Reset()
 		return WriteTodos(&buf, todos)
 	}), &buf
 }
 
 // setupTestStore creates a new Store with pre-populated test data.
-func setupTestStore(tb testing.TB) (*Store, *bytes.Buffer) {
+func setupTestStore(tb testing.TB) (*todoStore, *bytes.Buffer) {
 	todos := createTestTodos()
 	var buf bytes.Buffer
 	if err := WriteTodos(&buf, todos); err != nil {
 		tb.Fatalf("Failed to write test todos: %v", err)
 	}
 
-	return NewStore(todos, func(todos []Todo) error {
+	return newStore(todos, func(todos []Todo) error {
 		buf.Reset()
 		return WriteTodos(&buf, todos)
 	}), &buf
